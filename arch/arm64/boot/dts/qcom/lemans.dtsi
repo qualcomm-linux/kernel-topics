@@ -639,6 +639,14 @@
 			reg = <0x0 0xdb200000 0x0 0x100000>;
 			no-map;
 		};
+
+		audio_cma_mem: audio-ml-region {
+			compatible = "shared-dma-pool";
+			alignment = <0x0 0x400000>;
+			alloc-ranges = <0x0 0x00000000 0x0 0xffffffff>;
+			reusable;
+			size = <0x0 0x1000000>;
+		};
 	};
 
 	smp2p-adsp {
@@ -4924,6 +4932,7 @@
 						q6apmdai: dais {
 							compatible = "qcom,q6apm-dais";
 							iommus = <&apps_smmu 0x3001 0x0>;
+							memory-region = <&audio_cma_mem>;
 						};
 					};
 
