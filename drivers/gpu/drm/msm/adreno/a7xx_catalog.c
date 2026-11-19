@@ -569,6 +569,7 @@ static const struct adreno_info a7xx_gpus[] = {
 			  ADRENO_QUIRK_IFPC |
 			  ADRENO_QUIRK_SECONDARY_GPU,
 		.funcs = &a7xx_gpu_funcs,
+		.aperture_reglist = &a753_aperture_reglist,
 		.a6xx = &(const struct a6xx_info) {
 			.hwcg = a735_hwcg,
 			.protect = &a730_protect,
