@@ -18,6 +18,9 @@ properties:
               - qcom,sa8787p-geni-i2c
               - qcom,sa8797p-geni-i2c
           - const: qcom,sa8255p-geni-i2c
+      - items:
+          - const: qcom,secaau-geni-i2c
+          - const: qcom,sa8255p-geni-i2c
 
   reg:
     maxItems: 1
