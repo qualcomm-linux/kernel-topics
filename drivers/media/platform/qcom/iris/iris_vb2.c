@@ -70,15 +70,15 @@ static int iris_check_session_supported(struct iris_inst *inst)
 		goto exit;
 	}
 
-	ret = iris_check_core_mbpf(inst);
-	if (ret)
-		goto exit;
-
 	ret = iris_check_inst_mbpf(inst);
 	if (ret)
 		goto exit;
 
 	ret = iris_check_resolution_supported(inst);
+	if (ret)
+		goto exit;
+
+	ret = iris_check_core_mbpf(inst);
 	if (ret)
 		goto exit;
 
@@ -177,6 +177,10 @@ int iris_vb2_start_streaming(struct vb2_queue *q, unsigned int count)
 	iris_scale_power(inst);
 
 	ret = iris_check_session_supported(inst);
+	if (ret)
+		goto error;
+
+	ret = iris_set_core_id(inst);
 	if (ret)
 		goto error;
 
