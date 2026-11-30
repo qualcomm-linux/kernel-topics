@@ -1729,8 +1729,7 @@
 	};
 
 	usb_2_hsphy: phy@88e0000 {
-		compatible = "qcom,nord-snps-eusb2-phy",
-			     "qcom,sm8550-snps-eusb2-phy";
+		compatible = "qcom,nord-snps-eusb2-phy";
 		reg = <0x0 0x088e0000 0x0 0x154>;
 
 		clocks = <&tcsrcc TCSR_USB2_2_CLKREF_EN>,
@@ -1852,8 +1851,7 @@
 	};
 
 	usb_0_hsphy: phy@88ea000 {
-		compatible = "qcom,nord-snps-eusb2-phy",
-			     "qcom,sm8550-snps-eusb2-phy";
+		compatible = "qcom,nord-snps-eusb2-phy";
 		reg = <0x0 0x088ea000 0x0 0x154>;
 
 		clocks = <&tcsrcc TCSR_USB2_0_CLKREF_EN>,
@@ -1867,8 +1865,7 @@
 	};
 
 	usb_1_hsphy: phy@88eb000 {
-		compatible = "qcom,nord-snps-eusb2-phy",
-			     "qcom,sm8550-snps-eusb2-phy";
+		compatible = "qcom,nord-snps-eusb2-phy";
 		reg = <0x0 0x088eb000 0x0 0x154>;
 
 		clocks = <&tcsrcc TCSR_USB2_1_CLKREF_EN>,
