@@ -6,6 +6,7 @@
 /dts-v1/;
 
 #include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
 
 #include "seca-embedded.dtsi"
 
@@ -53,56 +54,68 @@
 		};
 	};
 
-	/*
-	 * The boot firmware owns these PMIC rails: cmd-db offers no PMIC LDO
-	 * resources to the application processor on this platform.
-	 */
-	vreg_l1h_0p9: regulator-l1h-0p9 {
-		compatible = "regulator-fixed";
-		regulator-name = "vreg_l1h_0p9";
-		regulator-min-microvolt = <900000>;
-		regulator-max-microvolt = <900000>;
-		regulator-always-on;
-	};
-
-	vreg_l1i_0p9: regulator-l1i-0p9 {
-		compatible = "regulator-fixed";
-		regulator-name = "vreg_l1i_0p9";
-		regulator-min-microvolt = <912000>;
-		regulator-max-microvolt = <912000>;
-		regulator-always-on;
-	};
-
-	vreg_l2h_1p2: regulator-l2h-1p2 {
-		compatible = "regulator-fixed";
-		regulator-name = "vreg_l2h_1p2";
-		regulator-min-microvolt = <1200000>;
-		regulator-max-microvolt = <1200000>;
-		regulator-always-on;
-	};
-
-	vreg_l2i_1p2: regulator-l2i-1p2 {
-		compatible = "regulator-fixed";
-		regulator-name = "vreg_l2i_1p2";
-		regulator-min-microvolt = <1200000>;
-		regulator-max-microvolt = <1200000>;
-		regulator-always-on;
-	};
-
-	vreg_l3i_2p5: regulator-l3i-2p5 {
-		compatible = "regulator-fixed";
-		regulator-name = "vreg_l3i_2p5";
-		regulator-min-microvolt = <2504000>;
-		regulator-max-microvolt = <2504000>;
-		regulator-always-on;
-	};
-
 	vreg_px11_1p25: regulator-px11-1p25 {
 		compatible = "regulator-fixed";
 		regulator-name = "vreg_px11_1p25";
 		regulator-min-microvolt = <1250000>;
 		regulator-max-microvolt = <1250000>;
 		regulator-always-on;
+	};
+};
+
+&apps_rsc {
+	regulators-0 {
+		compatible = "qcom,pmau0102-rpmh-regulators";
+		qcom,pmic-id = "H_E0";
+
+		vreg_l1h_0p9: ldo1 {
+			regulator-name = "vreg_l1h_0p9";
+			regulator-min-microvolt = <904000>;
+			regulator-max-microvolt = <904000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-allow-set-load;
+			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
+						   RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l2h_1p2: ldo2 {
+			regulator-name = "vreg_l2h_1p2";
+			regulator-min-microvolt = <1200000>;
+			regulator-max-microvolt = <1200000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+
+	regulators-1 {
+		compatible = "qcom,pmau0102-rpmh-regulators";
+		qcom,pmic-id = "I_E0";
+
+		vreg_l1i_0p9: ldo1 {
+			regulator-name = "vreg_l1i_0p9";
+			regulator-min-microvolt = <912000>;
+			regulator-max-microvolt = <912000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l2i_1p2: ldo2 {
+			regulator-name = "vreg_l2i_1p2";
+			regulator-min-microvolt = <1200000>;
+			regulator-max-microvolt = <1200000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-allow-set-load;
+			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
+						   RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l3i_2p5: ldo3 {
+			regulator-name = "vreg_l3i_2p5";
+			regulator-min-microvolt = <2504000>;
+			regulator-max-microvolt = <2504000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-allow-set-load;
+			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
+						   RPMH_REGULATOR_MODE_HPM>;
+		};
 	};
 };
 
