@@ -1093,6 +1093,12 @@ properties:
 
       - items:
           - enum:
+              - qcom,seca-ride-embedded
+              - qcom,secaau-ride
+          - const: qcom,seca
+
+      - items:
+          - enum:
               - oneplus,billie2
           - const: qcom,sm4250
 
