@@ -9,6 +9,8 @@
 #include <dt-bindings/regulator/qcom,rpmh-regulator.h>
 
 #include "seca-embedded.dtsi"
+#include "pmau0101-seca.dtsi"
+#include "pmau0102-seca.dtsi"
 
 / {
 	model = "Qualcomm Technologies, Inc. SECA RIDE";
