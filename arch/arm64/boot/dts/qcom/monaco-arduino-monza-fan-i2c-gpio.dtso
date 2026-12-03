@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for the Monza internal fan and LED controllers.
+ *
+ * The camera configuration disables CCI1. This overlay moves the
+ * EMC2305 fan controller and PCA9635 LED controller to an i2c-gpio
+ * bus using GPIO31 as SDA and GPIO32 as SCL.
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/pwm/pwm.h>
+
+&tlmm {
+	cci1_1_default_bb_sda: cci1-1-default-bb-sda {
+		pins = "gpio31";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up = <2200>;
+	};
+
+	cci1_1_default_bb_scl: cci1-1-default-bb-scl {
+		pins = "gpio32";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up = <2200>;
+	};
+};
+
+
+&{/} {
+	i2c-gpio-cci1 {
+		compatible = "i2c-gpio";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		sda-gpios = <&tlmm 31
+			     (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		scl-gpios = <&tlmm 32
+			     (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+
+		pinctrl-0 = <&cci1_1_default_bb_sda
+			     &cci1_1_default_bb_scl>;
+		pinctrl-names = "default";
+
+		fan_controller_gpio: fan-controller@2f {
+			compatible = "microchip,emc2305";
+			status = "okay";
+			reg = <0x2f>;
+
+			#address-cells = <1>;
+			#size-cells = <0>;
+			#pwm-cells = <3>;
+
+			fan_gpio: fan@0 {
+				reg = <0>;
+				pwms = <&fan_controller_gpio
+					26000
+					PWM_POLARITY_INVERTED
+					1>;
+				#cooling-cells = <2>;
+			};
+		};
+
+		leds_controller_gpio: leds-controller@22 {
+			compatible = "nxp,pca9635";
+			reg = <0x22>;
+
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			led@0 {
+				label = "red";
+				reg = <0>;
+				linux,default-trigger = "none";
+			};
+
+			led@1 {
+				label = "green";
+				reg = <1>;
+				linux,default-trigger = "none";
+			};
+
+			led@2 {
+				label = "blue";
+				reg = <2>;
+				linux,default-trigger = "none";
+			};
+
+			led@3 {
+				label = "red";
+				reg = <3>;
+				linux,default-trigger = "none";
+			};
+
+			led@4 {
+				label = "green";
+				reg = <4>;
+				linux,default-trigger = "none";
+			};
+
+			led@5 {
+				label = "blue";
+				reg = <5>;
+				linux,default-trigger = "none";
+			};
+
+			led@6 {
+				label = "red";
+				reg = <6>;
+				linux,default-trigger = "none";
+			};
+
+			led@7 {
+				label = "green";
+				reg = <7>;
+				linux,default-trigger = "none";
+			};
+
+			led@8 {
+				label = "blue";
+				reg = <8>;
+				linux,default-trigger = "none";
+			};
+
+			led@9 {
+				label = "red";
+				reg = <9>;
+				linux,default-trigger = "none";
+			};
+
+			led@a {
+				label = "green";
+				reg = <10>;
+				linux,default-trigger = "none";
+			};
+
+			led@b {
+				label = "blue";
+				reg = <11>;
+				linux,default-trigger = "none";
+			};
+		};
+	};
+};
