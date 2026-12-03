@@ -280,6 +280,24 @@
 	pinctrl-names = "default";
 };
 
+&i2c15 {
+	clocks = <&negcc NE_GCC_QUPV3_WRAP2_S1_CLK>;
+	clock-names = "se";
+
+	interconnects = <&clk_virt MASTER_QUP_CORE_2 QCOM_ICC_TAG_ALWAYS
+			 &clk_virt SLAVE_QUP_CORE_2 QCOM_ICC_TAG_ALWAYS>,
+			<&hscnoc MASTER_APPSS_PROC QCOM_ICC_TAG_ACTIVE_ONLY
+			 &cnoc_cfg SLAVE_QUP_2 QCOM_ICC_TAG_ACTIVE_ONLY>,
+			<&aggre1_noc MASTER_QUP_2 QCOM_ICC_TAG_ALWAYS
+			 &mc_virt SLAVE_EBI1 QCOM_ICC_TAG_ALWAYS>;
+	interconnect-names = "qup-core",
+			     "qup-config",
+			     "qup-memory";
+
+	pinctrl-0 = <&qup_i2c15_default>;
+	pinctrl-names = "default";
+};
+
 &i2c16 {
 	clocks = <&negcc NE_GCC_QUPV3_WRAP2_S2_CLK>;
 	clock-names = "se";
@@ -926,6 +944,24 @@
 	pinctrl-names = "default";
 };
 
+&spi15 {
+	clocks = <&negcc NE_GCC_QUPV3_WRAP2_S1_CLK>;
+	clock-names = "se";
+
+	interconnects = <&clk_virt MASTER_QUP_CORE_2 QCOM_ICC_TAG_ALWAYS
+			 &clk_virt SLAVE_QUP_CORE_2 QCOM_ICC_TAG_ALWAYS>,
+			<&hscnoc MASTER_APPSS_PROC QCOM_ICC_TAG_ACTIVE_ONLY
+			 &cnoc_cfg SLAVE_QUP_2 QCOM_ICC_TAG_ACTIVE_ONLY>,
+			<&aggre1_noc MASTER_QUP_2 QCOM_ICC_TAG_ALWAYS
+			 &mc_virt SLAVE_EBI1 QCOM_ICC_TAG_ALWAYS>;
+	interconnect-names = "qup-core",
+			     "qup-config",
+			     "qup-memory";
+
+	pinctrl-0 = <&qup_spi15_default>;
+	pinctrl-names = "default";
+};
+
 &spi16 {
 	clocks = <&negcc NE_GCC_QUPV3_WRAP2_S2_CLK>;
 	clock-names = "se";
@@ -1133,6 +1169,13 @@
 		bias-pull-up;
 	};
 
+	qup_i2c15_default: qup-i2c15-default-state {
+		pins = "gpio154", "gpio155";
+		function = "qup2_se1";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+
 	qup_i2c16_default: qup-i2c16-default-state {
 		pins = "gpio145", "gpio146";
 		function = "qup2_se2";
@@ -1255,6 +1298,13 @@
 	qup_spi14_default: qup-spi14-default-state {
 		pins = "gpio139", "gpio140", "gpio141", "gpio142";
 		function = "qup2_se0";
+		drive-strength = <6>;
+		bias-disable;
+	};
+
+	qup_spi15_default: qup-spi15-default-state {
+		pins = "gpio143", "gpio144", "gpio154", "gpio155";
+		function = "qup2_se1";
 		drive-strength = <6>;
 		bias-disable;
 	};
