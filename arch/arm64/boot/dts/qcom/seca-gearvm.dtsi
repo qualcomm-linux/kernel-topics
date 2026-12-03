@@ -2784,8 +2784,8 @@
 };
 
 &uart14 {
-	compatible = "qcom,secaau-geni-debug-uart",
-		     "qcom,sa8255p-geni-debug-uart";
+	compatible = "qcom,secaau-geni-uart",
+		     "qcom,sa8255p-geni-uart";
 	power-domains = <&scmi11_pd 14>,
 			<&scmi11_dvfs 14>;
 	power-domain-names = "power",
