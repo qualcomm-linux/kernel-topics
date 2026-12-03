@@ -2430,6 +2430,15 @@
 			     "perf";
 };
 
+&i2c15 {
+	compatible = "qcom,secaau-geni-i2c",
+		     "qcom,sa8255p-geni-i2c";
+	power-domains = <&scmi9_pd 15>,
+			<&scmi9_dvfs 15>;
+	power-domain-names = "power",
+			     "perf";
+};
+
 &i2c16 {
 	compatible = "qcom,secaau-geni-i2c",
 		     "qcom,sa8255p-geni-i2c";
@@ -2608,6 +2617,15 @@
 		     "qcom,sa8255p-geni-spi";
 	power-domains = <&scmi10_pd 14>,
 			<&scmi10_dvfs 14>;
+	power-domain-names = "power",
+			     "perf";
+};
+
+&spi15 {
+	compatible = "qcom,secaau-geni-spi",
+		     "qcom,sa8255p-geni-spi";
+	power-domains = <&scmi10_pd 15>,
+			<&scmi10_dvfs 15>;
 	power-domain-names = "power",
 			     "perf";
 };
