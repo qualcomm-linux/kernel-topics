@@ -2869,6 +2869,8 @@ static int qcom_pcie_probe(struct platform_device *pdev)
 		return -ENODATA;
 	}
 
+	dev_dbg(dev, "Probing Qualcomm PCIe controller\n");
+
 	pm_runtime_enable(dev);
 	ret = pm_runtime_get_sync(dev);
 	if (ret < 0)
