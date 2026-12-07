@@ -2131,10 +2131,13 @@ static void iwl_mld_rx_fill_status(struct iwl_mld *mld, int link_id,
 		iwl_mld_add_rtap_sniffer_config(mld, skb);
 
 		if (mld->monitor.ptp_time) {
-			u64 adj_time =
-				iwl_mld_ptp_get_adj_time(mld,
-							 phy_data->gp2_on_air_rise *
-							 NSEC_PER_USEC);
+			u64 adj_time;
+
+			spin_lock_bh(&mld->ptp_data.lock);
+			adj_time = iwl_mld_ptp_get_adj_time(mld,
+							    phy_data->gp2_on_air_rise *
+							    NSEC_PER_USEC);
+			spin_unlock_bh(&mld->ptp_data.lock);
 
 			rx_status->mactime = div64_u64(adj_time, NSEC_PER_USEC);
 			rx_status->flag |= RX_FLAG_MACTIME_IS_RTAP_TS64;
@@ -2184,7 +2187,8 @@ static int iwl_mld_build_rx_skb(struct iwl_mld *mld, struct sk_buff *skb,
 	 * If the latter changes (there are efforts in the standards group
 	 * to do so) we should revisit this and ieee80211_data_to_8023().
 	 */
-	headlen = (len <= skb_tailroom(skb)) ? len : hdrlen + crypt_len + 8;
+	headlen = (!rxb_is_split(rxb) && len <= skb_tailroom(skb)) ?
+			len : hdrlen + crypt_len + 8;
 
 	/* The firmware may align the packet to DWORD.
 	 * The padding is inserted after the IV.
@@ -2225,10 +2229,9 @@ static int iwl_mld_build_rx_skb(struct iwl_mld *mld, struct sk_buff *skb,
 
 	if (fraglen) {
 		int offset = (u8 *)hdr + headlen + pad_len -
-			     (u8 *)rxb_addr(rxb) + rxb_offset(rxb);
+			     (u8 *)rxb_addr(rxb);
 
-		skb_add_rx_frag(skb, 0, rxb_steal_page(rxb), offset,
-				fraglen, rxb->truesize);
+		iwl_rxb_add_frags(rxb, skb, offset, fraglen);
 	}
 
 	return 0;
@@ -2340,6 +2343,7 @@ iwl_mld_rx_with_sta(struct iwl_mld *mld, struct ieee80211_hdr *hdr,
 		    struct sk_buff *skb,
 		    const struct iwl_rx_mpdu_desc *mpdu_desc,
 		    const struct iwl_rx_packet *pkt, int queue, bool *drop)
+	__must_hold_shared(RCU)
 {
 	struct ieee80211_sta *sta = NULL;
 	struct ieee80211_link_sta *link_sta = NULL;
@@ -2704,7 +2708,7 @@ void iwl_mld_rx_mpdu(struct iwl_mld *mld, struct napi_struct *napi,
 		rx_status->flag |= RX_FLAG_FAILED_FCS_CRC;
 	}
 
-	if (likely(!(phy_data.phy_info & IWL_RX_MPDU_PHY_TSF_OVERLOAD))) {
+	if (likely(!mld->monitor.on)) {
 		rx_status->mactime =
 			le64_to_cpu(mpdu_desc->v3.tsf_on_air_rise);
 
@@ -2937,19 +2941,11 @@ static void iwl_mld_no_data_rx(struct iwl_mld *mld,
 		rx_status->zero_length_psdu_type =
 			IEEE80211_RADIOTAP_ZERO_LEN_PSDU_NOT_CAPTURED;
 		break;
-	case IWL_SNIF_STAT_PLCP_RX_LSIG_ERR:
-	case IWL_SNIF_STAT_PLCP_RX_SIGA_ERR:
-	case IWL_SNIF_STAT_PLCP_RX_SIGB_ERR:
-	case IWL_SNIF_STAT_UNKNOWN_ERROR:
 	default:
 		/* some kind of PLCP error - no details from FW */
 		rx_status->flag |= RX_FLAG_FAILED_PLCP_CRC;
-		fallthrough;
-	case IWL_SNIF_STAT_UNEXPECTED_TB:
-	case IWL_SNIF_STAT_UNSUPPORTED_RATE:
 		rx_status->zero_length_psdu_type =
 			IEEE80211_RADIOTAP_ZERO_LEN_PSDU_VENDOR;
-		/* we could include the real reason in a vendor TLV */
 	}
 
 	if (format == RATE_MCS_MOD_TYPE_CCK &&

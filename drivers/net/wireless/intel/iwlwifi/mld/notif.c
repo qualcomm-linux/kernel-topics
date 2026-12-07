@@ -570,8 +570,8 @@ static void iwl_mld_rx_notif(struct iwl_mld *mld,
 			return;
 
 		/* Set the async handler entry */
-		entry->rxb._page = rxb_steal_page(rxb);
-		entry->rxb._offset = rxb->_offset;
+		entry->rxb._frags[0].page = rxb_steal_page(rxb);
+		entry->rxb._frags[0].offset = rxb->_frags[0].offset;
 		entry->rxb._rx_page_order = rxb->_rx_page_order;
 
 		entry->rx_h = rx_h;
@@ -602,6 +602,8 @@ void iwl_mld_rx(struct iwl_op_mode *op_mode, struct napi_struct *napi,
 
 	if (likely(cmd_id == WIDE_ID(LEGACY_GROUP, REPLY_RX_MPDU_CMD)))
 		iwl_mld_rx_mpdu(mld, napi, rxb, 0);
+	else if (unlikely(rxb_is_split(rxb)))
+		IWL_ERR(mld, "dropping split notification 0x%04x\n", cmd_id);
 	else if (cmd_id == WIDE_ID(LEGACY_GROUP, FRAME_RELEASE))
 		iwl_mld_handle_frame_release_notif(mld, napi, pkt, 0);
 	else if (cmd_id == WIDE_ID(LEGACY_GROUP, BAR_FRAME_RELEASE))
@@ -632,6 +634,8 @@ void iwl_mld_rx_rss(struct iwl_op_mode *op_mode, struct napi_struct *napi,
 
 	if (likely(cmd_id == WIDE_ID(LEGACY_GROUP, REPLY_RX_MPDU_CMD)))
 		iwl_mld_rx_mpdu(mld, napi, rxb, queue);
+	else if (unlikely(rxb_is_split(rxb)))
+		IWL_ERR(mld, "dropping split notification 0x%04x\n", cmd_id);
 	else if (unlikely(cmd_id == WIDE_ID(DATA_PATH_GROUP,
 					    RX_QUEUES_NOTIFICATION)))
 		iwl_mld_handle_rx_queues_sync_notif(mld, napi, pkt, queue);
