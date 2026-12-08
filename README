@@ -134,7 +134,7 @@ Write drivers and support new hardware:
 * DMA API: Documentation/core-api/dma-api.rst
 
 Distribution Maintainer
------------------------
+------------------------------------------
 
 Package and distribute the kernel:
 
