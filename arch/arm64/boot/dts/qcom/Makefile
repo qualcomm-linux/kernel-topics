@@ -79,11 +79,12 @@ dtb-$(CONFIG_ARCH_QCOM)	+= monaco-evk.dtb
 monaco-arduino-monza-el2-dtbs := monaco-arduino-monza.dtb monaco-el2.dtbo
 dtb-$(CONFIG_ARCH_QCOM) += monaco-arduino-monza-el2.dtb
 
-monaco-arduino-monza-camx-dtbs := monaco-arduino-monza.dtb monaco-arduino-monza-camx.dtbo
+monaco-arduino-monza-camx-dtbs := monaco-arduino-monza.dtb monaco-arduino-monza-camx.dtbo monaco-arduino-monza-fan-i2c-gpio.dtbo
 dtb-$(CONFIG_ARCH_QCOM) += monaco-arduino-monza-camx.dtb
 dtb-$(CONFIG_ARCH_QCOM) += monaco-arduino-monza-camx.dtbo
+dtb-$(CONFIG_ARCH_QCOM) += monaco-arduino-monza-fan-i2c-gpio.dtbo
 
-monaco-arduino-monza-camx-el2-dtbs := monaco-arduino-monza-el2.dtb monaco-arduino-monza-camx.dtbo monaco-arduino-monza-camx-el2.dtbo
+monaco-arduino-monza-camx-el2-dtbs := monaco-arduino-monza-el2.dtb monaco-arduino-monza-camx.dtbo monaco-arduino-monza-camx-el2.dtbo monaco-arduino-monza-fan-i2c-gpio.dtbo
 dtb-$(CONFIG_ARCH_QCOM) += monaco-arduino-monza-camx-el2.dtb
 dtb-$(CONFIG_ARCH_QCOM) += monaco-arduino-monza-camx-el2.dtbo
 
