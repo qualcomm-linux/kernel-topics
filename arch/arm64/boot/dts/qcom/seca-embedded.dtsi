@@ -651,6 +651,17 @@
 		status = "disabled";
 	};
 
+	ice: crypto@1d48000 {
+		compatible = "qcom,seca-inline-crypto-engine",
+			     "qcom,inline-crypto-engine";
+		reg = <0x0 0x01d48000 0x0 0x18000>;
+		clocks = <&nwgcc NW_GCC_UFS_0_PHY_ICE_CORE_CLK>,
+			 <&nwgcc NW_GCC_UFS_0_PHY_AHB_CLK>;
+		clock-names = "core",
+			      "iface";
+		power-domains = <&nwgcc NW_GCC_UFS_0_PHY_GDSC>;
+	};
+
 	hscnoc: interconnect@2000000 {
 		compatible = "qcom,seca-hscnoc";
 		reg = <0x0 0x02000000 0x0 0xb2d080>;
@@ -1919,6 +1930,8 @@
 
 	phys = <&ufs_mem_phy>;
 	phy-names = "ufsphy";
+
+	qcom,ice = <&ice>;
 
 	#reset-cells = <1>;
 
