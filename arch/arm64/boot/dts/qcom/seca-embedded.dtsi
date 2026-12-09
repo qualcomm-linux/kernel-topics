@@ -28,6 +28,14 @@
 	};
 };
 
+&crypto {
+	interconnects = <&aggre1_noc MASTER_CRYPTO_CORE0 QCOM_ICC_TAG_ALWAYS
+			 &mc_virt SLAVE_EBI1 QCOM_ICC_TAG_ALWAYS>;
+	interconnect-names = "memory";
+
+	status = "okay";
+};
+
 &i2c0 {
 	clocks = <&nwgcc NW_GCC_QUPV3_WRAP0_S0_CLK>;
 	clock-names = "se";
