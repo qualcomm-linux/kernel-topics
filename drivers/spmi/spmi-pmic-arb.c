@@ -62,6 +62,7 @@
 
 /* Ownership Table */
 #define SPMI_OWNERSHIP_PERIPH2OWNER(X)	((X) & 0x7)
+#define PMIC_ARB_MAX_EE			SPMI_OWNERSHIP_PERIPH2OWNER(~0)
 
 /* Command register fields */
 #define PMIC_ARB_CMD_MAX_BYTE_COUNT	8
@@ -2140,7 +2141,7 @@ static int spmi_pmic_arb_probe(struct platform_device *pdev)
 		return err;
 	}
 
-	if (ee > 5) {
+	if (ee > PMIC_ARB_MAX_EE) {
 		dev_err(&pdev->dev, "invalid EE (%u) specified\n", ee);
 		return -EINVAL;
 	}
