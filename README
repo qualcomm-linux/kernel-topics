@@ -1,5 +1,5 @@
 Linux kernel
-============
+=======================================
 
 The Linux kernel is the core of any Linux operating system. It manages hardware,
 system resources, and provides the fundamental services for all other software.
@@ -13,7 +13,7 @@ Quick Start
 * Join the community: https://lore.kernel.org/
 
 Essential Documentation
------------------------
+----------------------------------
 
 All users should be familiar with:
 
@@ -26,7 +26,7 @@ https://www.kernel.org/doc/html/latest/
 
 
 Who Are You?
-============
+============----------------------------------
 
 Find your role below:
 
@@ -134,7 +134,7 @@ Write drivers and support new hardware:
 * DMA API: Documentation/core-api/dma-api.rst
 
 Distribution Maintainer
------------------------
+------------------------------------------
 
 Package and distribute the kernel:
 
