@@ -745,6 +745,13 @@ static struct simpledrm_device *simpledrm_device_create(struct drm_driver *drv,
 	if (mem) {
 		void *screen_base;
 
+		if (size > resource_size(mem)) {
+			drm_err(dev,
+				"framebuffer size of %llu exceeds memory range %pr\n",
+				size, mem);
+			return ERR_PTR(-EINVAL);
+		}
+
 		ret = devm_aperture_acquire_for_platform_device(pdev, mem->start,
 								resource_size(mem));
 		if (ret) {
@@ -753,13 +760,6 @@ static struct simpledrm_device *simpledrm_device_create(struct drm_driver *drv,
 		}
 
 		drm_dbg(dev, "using system memory framebuffer at %pr\n", mem);
-
-		if (size > resource_size(mem)) {
-			drm_err(dev,
-				"framebuffer size of %llu exceeds memory range %pr\n",
-				size, mem);
-			return ERR_PTR(-EINVAL);
-		}
 
 		screen_base = devm_memremap(dev->dev, mem->start, resource_size(mem), MEMREMAP_WC);
 		if (IS_ERR(screen_base))
@@ -772,6 +772,13 @@ static struct simpledrm_device *simpledrm_device_create(struct drm_driver *drv,
 		res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
 		if (!res)
 			return ERR_PTR(-EINVAL);
+
+		if (size > resource_size(res)) {
+			drm_err(dev,
+				"framebuffer size of %llu exceeds memory range %pr\n",
+				size, res);
+			return ERR_PTR(-EINVAL);
+		}
 
 		ret = devm_aperture_acquire_for_platform_device(pdev, res->start,
 								resource_size(res));
@@ -792,13 +799,6 @@ static struct simpledrm_device *simpledrm_device_create(struct drm_driver *drv,
 			 */
 			drm_warn(dev, "could not acquire memory region %pr\n", res);
 			mem = res;
-		}
-
-		if (size > resource_size(mem)) {
-			drm_err(dev,
-				"framebuffer size of %llu exceeds memory range %pr\n",
-				size, mem);
-			return ERR_PTR(-EINVAL);
 		}
 
 		screen_base = devm_ioremap_wc(&pdev->dev, mem->start, resource_size(mem));

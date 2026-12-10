@@ -14,14 +14,26 @@
 
 #include <asm/early_ioremap.h>
 
-static const struct console *earlycon_console __initdata;
+static struct console *earlycon_console;
 static const struct font_desc *font;
 static u16 cur_line_y, max_line_y;
 static u32 efi_x_array[1024];
 static u32 efi_x, efi_y;
 static u64 fb_base;
 static bool fb_wb;
+static bool fb_handoff;
 static void *efi_fb;
+
+void efi_earlycon_unregister(void)
+{
+	struct console *con = READ_ONCE(earlycon_console);
+
+	if (!con || !fb_handoff)
+		return;
+
+	if (console_is_registered(con))
+		unregister_console(con);
+}
 
 /*
  * EFI earlycon needs to use early_memremap() to map the framebuffer.
@@ -44,14 +56,15 @@ static int __init efi_earlycon_remap_fb(void)
 }
 early_initcall(efi_earlycon_remap_fb);
 
-static int __init efi_earlycon_unmap_fb(void)
+static int efi_earlycon_exit(struct console *con)
 {
-	/* unmap the bootconsole fb unless keep_bootcon left it registered */
-	if (efi_fb && !console_is_registered(earlycon_console))
+	if (efi_fb) {
 		memunmap(efi_fb);
+		efi_fb = NULL;
+	}
+	WRITE_ONCE(earlycon_console, NULL);
 	return 0;
 }
-late_initcall(efi_earlycon_unmap_fb);
 
 static __ref void *efi_earlycon_map(unsigned long start, unsigned long len)
 {
@@ -218,6 +231,29 @@ efi_earlycon_write(struct console *con, const char *str, unsigned int num)
 
 static bool __initdata fb_probed;
 
+static void __init efi_earlycon_parse_options(const char *opt)
+{
+	/* Reprobe has no options; retain those parsed on the first attempt. */
+	if (!opt)
+		return;
+
+	fb_wb = false;
+	fb_handoff = false;
+
+	while (*opt) {
+		size_t len = strcspn(opt, ",");
+
+		if (len == 3 && !strncmp(opt, "ram", len))
+			fb_wb = true;
+		else if (len == 7 && !strncmp(opt, "handoff", len))
+			fb_handoff = true;
+
+		opt += len;
+		if (*opt)
+			opt++;
+	}
+}
+
 void __init efi_earlycon_reprobe(void)
 {
 	if (fb_probed)
@@ -231,7 +267,7 @@ static int __init efi_earlycon_setup(struct earlycon_device *device,
 	u16 xres, yres;
 	u32 i;
 
-	fb_wb = opt && !strcmp(opt, "ram");
+	efi_earlycon_parse_options(opt);
 
 	if (si->orig_video_isVGA != VIDEO_TYPE_EFI) {
 		fb_probed = true;
@@ -269,6 +305,7 @@ static int __init efi_earlycon_setup(struct earlycon_device *device,
 		efi_earlycon_scroll_up(si);
 
 	device->con->write = efi_earlycon_write;
+	device->con->exit = efi_earlycon_exit;
 	earlycon_console = device->con;
 	return 0;
 }
