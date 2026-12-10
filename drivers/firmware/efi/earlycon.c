@@ -229,18 +229,12 @@ efi_earlycon_write(struct console *con, const char *str, unsigned int num)
 	}
 }
 
-static bool __initdata fb_probed;
-
 static void __init efi_earlycon_parse_options(const char *opt)
 {
-	/* Reprobe has no options; retain those parsed on the first attempt. */
-	if (!opt)
-		return;
-
 	fb_wb = false;
 	fb_handoff = false;
 
-	while (*opt) {
+	while (opt && *opt) {
 		size_t len = strcspn(opt, ",");
 
 		if (len == 3 && !strncmp(opt, "ram", len))
@@ -254,12 +248,6 @@ static void __init efi_earlycon_parse_options(const char *opt)
 	}
 }
 
-void __init efi_earlycon_reprobe(void)
-{
-	if (fb_probed)
-		setup_earlycon("efifb");
-}
-
 static int __init efi_earlycon_setup(struct earlycon_device *device,
 				     const char *opt)
 {
@@ -267,16 +255,14 @@ static int __init efi_earlycon_setup(struct earlycon_device *device,
 	u16 xres, yres;
 	u32 i;
 
-	efi_earlycon_parse_options(opt);
-
-	if (si->orig_video_isVGA != VIDEO_TYPE_EFI) {
-		fb_probed = true;
+	if (si->orig_video_isVGA != VIDEO_TYPE_EFI)
 		return -ENODEV;
-	}
 
 	fb_base = si->lfb_base;
 	if (si->capabilities & VIDEO_CAPABILITY_64BIT_BASE)
 		fb_base |= (u64)si->ext_lfb_base << 32;
+
+	efi_earlycon_parse_options(opt);
 
 	xres = si->lfb_width;
 	yres = si->lfb_height;
