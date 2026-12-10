@@ -1152,6 +1152,11 @@
 	pinctrl-names = "default";
 };
 
+&spmi_bus {
+	/* The boot firmware assigns the HLOS PMIC peripherals to EE6. */
+	qcom,ee = <6>;
+};
+
 &tlmm {
 	qup_i2c0_default: qup-i2c0-default-state {
 		pins = "gpio111", "gpio112";
