@@ -2845,6 +2845,21 @@ config ERRSEQ_KUNIT_TEST
 
 	  If unsure, say N.
 
+config GENRADIX_KUNIT_TEST
+	tristate "KUnit test for generic radix trees" if !KUNIT_ALL_TESTS
+	depends on KUNIT
+	default KUNIT_ALL_TESTS
+	help
+	  This builds the generic radix tree KUnit test suite.
+	  It tests allocation, sparse lookup, forward and reverse iteration,
+	  non-power-of-two element sizes, preallocation, and cleanup of
+	  generic radix trees (lib/generic-radix-tree.c).
+
+	  For more information on KUnit and unit tests in general please refer
+	  to the KUnit documentation in Documentation/dev-tools/kunit/.
+
+	  If unsure, say N.
+
 config KFIFO_KUNIT_TEST
 	tristate "KUnit Test for the generic kernel FIFO implementation" if !KUNIT_ALL_TESTS
 	depends on KUNIT
@@ -3142,6 +3157,16 @@ config LONGEST_SYM_KUNIT_TEST
 	default KUNIT_ALL_TESTS
 	help
 	  Tests the longest symbol possible
+
+	  If unsure, say N.
+
+config LINEINFO_KUNIT_TEST
+	tristate "KUnit tests for kallsyms lineinfo" if !KUNIT_ALL_TESTS
+	depends on KUNIT && KALLSYMS_LINEINFO
+	default KUNIT_ALL_TESTS
+	help
+	  KUnit tests for the kallsyms source line info feature.
+	  Verifies that stack traces include correct (file.c:line) annotations.
 
 	  If unsure, say N.
 
@@ -3446,6 +3471,19 @@ config TEST_OBJPOOL
 	  This builds the "test_objpool" module that should be used for
 	  correctness verification and concurrent testings of objects
 	  allocation and reclamation.
+
+	  If unsure, say N.
+
+config OBJPOOL_KUNIT_TEST
+	tristate "KUnit test for nested objpool pushes" if !KUNIT_ALL_TESTS
+	depends on KUNIT
+	default KUNIT_ALL_TESTS
+	help
+	  Stress test for an objpool push that is interrupted by another
+	  push to the same per-CPU slot, as happens when a kretprobe'd
+	  function returns in NMI context.  An hrtimer stands in for the
+	  NMI.  The test runs for about ten seconds.  The case that pops
+	  from another CPU is skipped when only one CPU is online.
 
 	  If unsure, say N.
 
