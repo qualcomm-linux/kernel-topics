@@ -4,6 +4,7 @@
  */
 
 / {
+	/delete-node/ smp2p-adsp2;
 	/delete-node/ smp2p-cdsp2;
 	/delete-node/ smp2p-cdsp3;
 	/delete-node/ tpdm-nsp2-cdsp-llm;
@@ -23,5 +24,6 @@
 /delete-node/ &nsp2_tpda;
 /delete-node/ &nsp3_funnel;
 /delete-node/ &nsp3_tpda;
+/delete-node/ &remoteproc_adsp2;
 /delete-node/ &remoteproc_cdsp2;
 /delete-node/ &remoteproc_cdsp3;
