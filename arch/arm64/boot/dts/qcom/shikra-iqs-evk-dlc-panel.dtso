@@ -7,6 +7,7 @@
 /plugin/;
 
 #include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
 
 &{/} {
 	model = "Qualcomm Technologies, Inc. Shikra IQS EVK DLC Panel";
@@ -15,6 +16,19 @@
 		compatible = "gpio-backlight";
 		gpios = <&pm8150_gpios 1 GPIO_ACTIVE_HIGH>;
 		default-on;
+	};
+
+	touch_panel_extavdd: regulator-touch-panel-extavdd {
+		compatible = "regulator-fixed";
+		regulator-name = "touch_panel_extavdd";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-enable-ramp-delay = <233>;
+		gpio = <&tlmm 63 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-boot-on;
+		pinctrl-names = "default";
+		pinctrl-0 = <&touch_panel_extavdd_default>;
 	};
 };
 
@@ -74,5 +88,31 @@
 		function = "mdp_vsync_p";
 		drive-strength = <2>;
 		bias-pull-down;
+	};
+
+	touch_panel_extavdd_default: touch-panel-extavdd-default-state {
+		pins = "gpio63";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-disable;
+		output-high;
+	};
+};
+
+&i2c4 {
+	status = "okay";
+
+	touch: touchscreen@48 {
+		compatible = "ti,tsc2004";
+		reg = <0x48>;
+		interrupts-extended = <&tlmm 85 IRQ_TYPE_EDGE_FALLING>;
+		reset-gpios = <&tlmm 76 GPIO_ACTIVE_LOW>;
+		vio-supply = <&touch_panel_extavdd>;
+		ti,esd-recovery-timeout-ms = <1000>;
+		touchscreen-min-x = <263>;
+		touchscreen-size-x = <3724>;
+		touchscreen-min-y = <124>;
+		touchscreen-size-y = <3917>;
+		touchscreen-inverted-y;
 	};
 };
