@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ */
+
+/ {
+	/delete-node/ smp2p-cdsp2;
+	/delete-node/ smp2p-cdsp3;
+	/delete-node/ tpdm-nsp2-cdsp-llm;
+	/delete-node/ tpdm-nsp2-cdsp-llm2;
+	/delete-node/ tpdm-nsp3-cdsp-llm;
+	/delete-node/ tpdm-nsp3-cdsp-llm2;
+};
+
+&tn_ag {
+	in-ports {
+		/delete-node/ port@3e;
+		/delete-node/ port@3f;
+	};
+};
+
+/delete-node/ &nsp2_funnel;
+/delete-node/ &nsp2_tpda;
+/delete-node/ &nsp3_funnel;
+/delete-node/ &nsp3_tpda;
+/delete-node/ &remoteproc_cdsp2;
+/delete-node/ &remoteproc_cdsp3;
