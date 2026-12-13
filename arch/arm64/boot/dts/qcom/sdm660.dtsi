@@ -392,15 +392,15 @@
 					iommus = <&cdsp_smmu 9>;
 				};
 
-				compute-cb@10 {
+				compute-cb@a {
 					compatible = "qcom,fastrpc-compute-cb";
-					reg = <10>;
+					reg = <0xa>;
 					iommus = <&cdsp_smmu 10>;
 				};
 
-				compute-cb@11 {
+				compute-cb@b {
 					compatible = "qcom,fastrpc-compute-cb";
-					reg = <11>;
+					reg = <0xb>;
 					iommus = <&cdsp_smmu 11>;
 				};
 			};
