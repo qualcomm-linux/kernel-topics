@@ -122,6 +122,17 @@ allOf:
       properties:
         compatible:
           enum:
+            - qcom,sc7280-adsp-pas
+    then:
+      properties:
+        iommus:
+          minItems: 1
+          maxItems: 4
+
+  - if:
+      properties:
+        compatible:
+          enum:
             - qcom,sc7180-mpss-pas
     then:
       properties:
