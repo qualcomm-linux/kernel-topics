@@ -24,8 +24,11 @@ description:
 
 properties:
   compatible:
-    enum:
-      - qcom,nord-qmp-gen5x16-pcie-phy
+    oneOf:
+      - const: qcom,nord-qmp-gen5x16-pcie-phy
+      - items:
+          - const: qcom,seca-qmp-gen5x16-pcie-phy
+          - const: qcom,nord-qmp-gen5x16-pcie-phy
 
   reg:
     maxItems: 4
