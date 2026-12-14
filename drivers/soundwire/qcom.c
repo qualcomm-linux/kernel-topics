@@ -2329,6 +2329,47 @@ static void qcom_swrm_remove(struct platform_device *pdev)
 	clk_disable_unprepare(ctrl->hclk);
 }
 
+/*
+ * Program the controller from scratch and let the peripherals
+ * re-enumerate. Used both for a clock-stop-incapable peripheral's
+ * normal resume and to recover a controller whose registers were
+ * reset while suspended.
+ */
+static void swrm_restart_link(struct qcom_swrm_ctrl *ctrl)
+{
+	reinit_completion(&ctrl->enumeration);
+	ctrl->reg_write(ctrl, SWRM_COMP_SW_RESET, 0x01);
+	usleep_range(100, 105);
+
+	/*
+	 * Reset invalidates the cached peripheral
+	 * address-page state.
+	 */
+	memset(ctrl->page1_cache, 0xff, sizeof(ctrl->page1_cache));
+	memset(ctrl->page2_cache, 0xff, sizeof(ctrl->page2_cache));
+
+	qcom_swrm_init(ctrl);
+
+	usleep_range(100, 105);
+	if (!swrm_wait_for_frame_gen_enabled(ctrl))
+		dev_err(ctrl->dev, "link failed to connect\n");
+
+	/*
+	 * Peripherals parked in clock stop keep their device number and
+	 * configuration, so only a clock-stop-incapable peripheral needs to
+	 * re-enumerate here; the bus core's attachment state is still valid
+	 * otherwise.
+	 */
+	if (!ctrl->clock_stop_not_supported)
+		return;
+
+	/* wait for hw enumeration to complete */
+	wait_for_completion_timeout(&ctrl->enumeration,
+				    msecs_to_jiffies(TIMEOUT_MS));
+	qcom_swrm_get_device_status(ctrl);
+	sdw_handle_slave_status(&ctrl->bus, ctrl->status);
+}
+
 static int __maybe_unused swrm_runtime_resume(struct device *dev)
 {
 	struct qcom_swrm_ctrl *ctrl = dev_get_drvdata(dev);
@@ -2346,21 +2387,7 @@ static int __maybe_unused swrm_runtime_resume(struct device *dev)
 	clk_prepare_enable(ctrl->hclk);
 
 	if (ctrl->clock_stop_not_supported) {
-		reinit_completion(&ctrl->enumeration);
-		ctrl->reg_write(ctrl, SWRM_COMP_SW_RESET, 0x01);
-		usleep_range(100, 105);
-
-		qcom_swrm_init(ctrl);
-
-		usleep_range(100, 105);
-		if (!swrm_wait_for_frame_gen_enabled(ctrl))
-			dev_err(ctrl->dev, "link failed to connect\n");
-
-		/* wait for hw enumeration to complete */
-		wait_for_completion_timeout(&ctrl->enumeration,
-					    msecs_to_jiffies(TIMEOUT_MS));
-		qcom_swrm_get_device_status(ctrl);
-		sdw_handle_slave_status(&ctrl->bus, ctrl->status);
+		swrm_restart_link(ctrl);
 	} else {
 		reset_control_reset(ctrl->audio_cgcr);
 
@@ -2395,8 +2422,17 @@ static int __maybe_unused swrm_runtime_resume(struct device *dev)
 				ctrl->intr_mask);
 
 		usleep_range(100, 105);
-		if (!swrm_wait_for_frame_gen_enabled(ctrl))
-			dev_err(ctrl->dev, "link failed to connect\n");
+		if (!swrm_wait_for_frame_gen_enabled(ctrl)) {
+			/*
+			 * Exiting clock stop assumes the controller still holds its
+			 * configuration. An ADSP restart can reset it, so reprogram the
+			 * controller instead of leaving the link dead.
+			 */
+			dev_err(ctrl->dev,
+				"link failed to connect, reinitialising\n");
+			swrm_restart_link(ctrl);
+			return 0;
+		}
 
 		ret = sdw_bus_exit_clk_stop(&ctrl->bus);
 		if (ret < 0)
