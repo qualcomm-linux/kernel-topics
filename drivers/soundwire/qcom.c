@@ -2434,6 +2434,18 @@ static int __maybe_unused swrm_runtime_resume(struct device *dev)
 			return 0;
 		}
 
+		/*
+		 * Exiting clock stop does not reset the command FIFO. A command
+		 * left outstanding when the DSP went down keeps its slot, nothing
+		 * else drains it, and once it fills up the link is dead even
+		 * though the frame generator is running.
+		 */
+		if (!swrm_wait_for_wr_fifo_done(ctrl)) {
+			dev_err(ctrl->dev, "command fifo stuck, reinitialising\n");
+			swrm_restart_link(ctrl);
+			return 0;
+		}
+
 		ret = sdw_bus_exit_clk_stop(&ctrl->bus);
 		if (ret < 0)
 			dev_err(ctrl->dev, "bus failed to exit clock stop %d\n", ret);
