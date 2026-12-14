@@ -182,6 +182,10 @@
 	};
 };
 
+&eud {
+	status = "okay";
+};
+
 &i2c9 {
 	status = "okay";
 
