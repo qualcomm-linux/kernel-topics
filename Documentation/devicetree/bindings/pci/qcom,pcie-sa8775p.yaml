@@ -23,6 +23,10 @@ properties:
               - qcom,nord-pcie
               - qcom,pcie-qcs8300
           - const: qcom,pcie-sa8775p
+      - items:
+          - const: qcom,seca-pcie
+          - const: qcom,nord-pcie
+          - const: qcom,pcie-sa8775p
 
   reg:
     minItems: 6
