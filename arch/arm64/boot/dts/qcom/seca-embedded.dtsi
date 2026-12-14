@@ -812,6 +812,54 @@
 		};
 	};
 
+	eud: eud@88e7000 {
+		compatible = "qcom,seca-eud",
+			     "qcom,eud";
+		reg = <0x0 0x088e7000 0x0 0x2000>,
+		      <0x0 0x088e9000 0x0 0x1000>;
+
+		interrupts-extended = <&pdc 11 IRQ_TYPE_LEVEL_HIGH>;
+
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		status = "disabled";
+
+		eud-path@0 {
+			reg = <0>;
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+
+					eud_usb0: endpoint {
+						remote-endpoint = <&usb_0_dwc3_hs_eud>;
+					};
+				};
+			};
+		};
+
+		eud-path@1 {
+			reg = <1>;
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+
+					eud_usb1: endpoint {
+						remote-endpoint = <&usb_1_dwc3_hs_eud>;
+					};
+				};
+			};
+		};
+	};
+
 	usb_0_hsphy: phy@88ea000 {
 		compatible = "qcom,seca-snps-eusb2-phy",
 			     "qcom,sm8550-snps-eusb2-phy";
@@ -2183,8 +2231,16 @@
 
 		port@0 {
 			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
 
-			usb_0_dwc3_hs: endpoint {
+			usb_0_dwc3_hs: endpoint@0 {
+				reg = <0>;
+			};
+
+			usb_0_dwc3_hs_eud: endpoint@1 {
+				reg = <1>;
+				remote-endpoint = <&eud_usb0>;
 			};
 		};
 
@@ -2240,7 +2296,16 @@
 		port@0 {
 			reg = <0>;
 
-			usb_1_dwc3_hs: endpoint {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			usb_1_dwc3_hs: endpoint@0 {
+				reg = <0>;
+			};
+
+			usb_1_dwc3_hs_eud: endpoint@1 {
+				reg = <1>;
+				remote-endpoint = <&eud_usb1>;
 			};
 		};
 
