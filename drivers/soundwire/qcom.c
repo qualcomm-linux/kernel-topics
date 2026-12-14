@@ -2447,7 +2447,12 @@ static int __maybe_unused swrm_runtime_resume(struct device *dev)
 			dev_err(ctrl->dev,
 				"link failed to connect, reinitialising\n");
 			swrm_restart_link(ctrl);
-			return 0;
+			/*
+			 * Fall through to sdw_bus_exit_clk_stop() below: reinitialising the
+			 * controller does not run the peripheral-side clock-stop-exit
+			 * handshake that every attached peripheral still needs after a real
+			 * clock-stop entry.
+			 */
 		}
 
 		/*
@@ -2459,7 +2464,10 @@ static int __maybe_unused swrm_runtime_resume(struct device *dev)
 		if (!swrm_wait_for_wr_fifo_done(ctrl)) {
 			dev_err(ctrl->dev, "command fifo stuck, reinitialising\n");
 			swrm_restart_link(ctrl);
-			return 0;
+			/*
+			 * Same reason as above: reinitialising the controller doesn't run
+			 * that handshake either.
+			 */
 		}
 
 		ret = sdw_bus_exit_clk_stop(&ctrl->bus);
