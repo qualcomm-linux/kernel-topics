@@ -554,7 +554,7 @@ static int swrm_wait_for_rd_fifo_avail(struct qcom_swrm_ctrl *ctrl)
 	return 0;
 }
 
-static int swrm_wait_for_wr_fifo_avail(struct qcom_swrm_ctrl *ctrl)
+static bool swrm_wr_fifo_poll_avail(struct qcom_swrm_ctrl *ctrl)
 {
 	u32 fifo_outstanding_cmds, value;
 	int fifo_retry_count = SWR_OVERFLOW_RETRY_COUNT;
@@ -567,17 +567,33 @@ static int swrm_wait_for_wr_fifo_avail(struct qcom_swrm_ctrl *ctrl)
 
 		/* Check for space in write fifo before writing */
 		if (fifo_outstanding_cmds < ctrl->wr_fifo_depth)
-			return 0;
+			return true;
 
 		usleep_range(500, 510);
 	} while (fifo_retry_count--);
 
-	if (fifo_outstanding_cmds == ctrl->wr_fifo_depth) {
-		dev_err_ratelimited(ctrl->dev, "%s err write overflow\n", __func__);
-		return -EIO;
-	}
+	return false;
+}
 
-	return 0;
+static int swrm_wait_for_wr_fifo_avail(struct qcom_swrm_ctrl *ctrl)
+{
+	if (swrm_wr_fifo_poll_avail(ctrl))
+		return 0;
+
+	/*
+	 * A bus clash can leave an aborted command in
+	 * the write FIFO. Flush it after the wait expires.
+	 */
+	dev_err_ratelimited(ctrl->dev, "%s write fifo stuck, flushing\n",
+			    __func__);
+	ctrl->reg_write(ctrl, SWRM_CMD_FIFO_CMD, SWRM_CMD_FIFO_FLUSH);
+
+	if (swrm_wr_fifo_poll_avail(ctrl))
+		return 0;
+
+	dev_err_ratelimited(ctrl->dev, "%s err write overflow\n", __func__);
+
+	return -EIO;
 }
 
 static bool swrm_wait_for_wr_fifo_done(struct qcom_swrm_ctrl *ctrl)
