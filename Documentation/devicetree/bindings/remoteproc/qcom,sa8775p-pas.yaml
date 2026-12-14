@@ -106,6 +106,9 @@ allOf:
           items:
             - const: lcx
             - const: lmx
+        iommus:
+          minItems: 1
+          maxItems: 4
 
   - if:
       properties:
