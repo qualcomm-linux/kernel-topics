@@ -1843,9 +1843,9 @@ static int a6xx_gmu_rpmh_dep_votes_init(struct device *dev, u32 *votes,
 		unsigned long *freqs, int freqs_count)
 {
 	const u16 *mx, *gx = NULL, *gbx;
-	size_t count, gx_count = 0, gbx_count = 0;
+	size_t mx_count, gx_count = 0, gbx_count = 0;
 
-	mx = a6xx_gmu_rpmh_read_arc("mx.lvl", &count);
+	mx = a6xx_gmu_rpmh_read_arc("mx.lvl", &mx_count);
 	if (IS_ERR(mx))
 		return PTR_ERR(mx);
 
@@ -1874,31 +1874,31 @@ static int a6xx_gmu_rpmh_dep_votes_init(struct device *dev, u32 *votes,
 	/* Construct a vote for rest of the corners */
 	for (int i = 1; i < freqs_count; i++) {
 		unsigned int level = a6xx_gmu_get_arc_level(dev, freqs[i]);
-		int index = a6xx_gmu_rpmh_arc_index(dev, mx, count, level, true);
-		int bx;
+		int mx_index, gx_index, bx_index;
 
-		if (index < 0)
-			return index;
+		mx_index = a6xx_gmu_rpmh_arc_index(dev, mx, mx_count, level, true);
+		if (mx_index < 0)
+			return mx_index;
 
 		/* Construct the vote */
-		votes[i] = (0x3fff << 14) | (index << 8) | (0xff);
+		votes[i] = (0x3fff << 14) | (mx_index << 8) | (0xff);
 
 		if (!gbx)
 			continue;
 
-		index = a6xx_gmu_rpmh_arc_index(dev, gx, gx_count, level, false);
-		if (index < 0)
-			return index;
+		gx_index = a6xx_gmu_rpmh_arc_index(dev, gx, gx_count, level, false);
+		if (gx_index < 0)
+			return gx_index;
 
 		/*
 		 * Find the BX corner that satisfies that Gx level, falling
 		 * back to the highest BX corner if none is high enough.
 		 */
-		bx = a6xx_gmu_rpmh_arc_index(dev, gbx, gbx_count, gx[index], true);
-		if (bx < 0)
-			return bx;
+		bx_index = a6xx_gmu_rpmh_arc_index(dev, gbx, gbx_count, gx[gx_index], true);
+		if (bx_index < 0)
+			return bx_index;
 
-		FIELD_MODIFY(GMU_BX_MASK, &votes[i], bx);
+		FIELD_MODIFY(GMU_BX_MASK, &votes[i], bx_index);
 	}
 
 	return 0;
