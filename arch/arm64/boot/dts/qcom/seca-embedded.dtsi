@@ -3,9 +3,11 @@
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
+#include <dt-bindings/clock/qcom,nord-gcc.h>
 #include <dt-bindings/clock/qcom,rpmh.h>
 #include <dt-bindings/clock/qcom,seca-negcc.h>
 #include <dt-bindings/clock/qcom,seca-nwgcc.h>
+#include <dt-bindings/clock/qcom,seca-segcc.h>
 #include <dt-bindings/clock/qcom,seca-tcsrcc.h>
 #include <dt-bindings/interconnect/qcom,icc.h>
 #include <dt-bindings/interconnect/qcom,seca-rpmh.h>
@@ -537,6 +539,21 @@
 };
 
 &soc {
+	gcc: clock-controller@100000 {
+		compatible = "qcom,seca-gcc";
+		reg = <0x0 0x00100000 0x0 0x1f4200>;
+		clocks = <&bi_tcxo_div2>,
+			 <&sleep_clk>,
+			 <&pcie_phy 0>,
+			 <&pcie_phy 1>,
+			 <&pcie_phy 2>,
+			 <&pcie_phy 3>;
+		power-domains = <&rpmhpd RPMHPD_CX>;
+		#clock-cells = <1>;
+		#reset-cells = <1>;
+		#power-domain-cells = <1>;
+	};
+
 	cnoc_main: interconnect@1500000 {
 		compatible = "qcom,seca-cnoc-main";
 		reg = <0x0 0x01500000 0x0 0x1d200>;
@@ -682,6 +699,17 @@
 			 <&sleep_clk>,
 			 <0>,
 			 <0>;
+		power-domains = <&rpmhpd RPMHPD_CX>;
+		#clock-cells = <1>;
+		#reset-cells = <1>;
+		#power-domain-cells = <1>;
+	};
+
+	segcc: clock-controller@8a00000 {
+		compatible = "qcom,seca-segcc";
+		reg = <0x0 0x08a00000 0x0 0xf4200>;
+		clocks = <&bi_tcxo_div2>,
+			 <&sleep_clk>;
 		power-domains = <&rpmhpd RPMHPD_CX>;
 		#clock-cells = <1>;
 		#reset-cells = <1>;
