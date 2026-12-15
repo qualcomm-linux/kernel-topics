@@ -28,6 +28,9 @@ properties:
           - const: qcom,seca-adsp-pas
           - const: qcom,nord-adsp-pas
       - items:
+          - const: qcom,seca-adsp1-pas
+          - const: qcom,nord-adsp1-pas
+      - items:
           - const: qcom,seca-cdsp0-pas
           - const: qcom,nord-cdsp0-pas
       - items:
