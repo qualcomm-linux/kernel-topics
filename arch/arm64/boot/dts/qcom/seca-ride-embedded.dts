@@ -131,6 +131,34 @@
 	status = "okay";
 };
 
+&remoteproc_adsp {
+	firmware-name = "qcom/seca/adsp.mbn",
+			"qcom/seca/adsp_dtb.mbn";
+
+	status = "okay";
+};
+
+&remoteproc_adsp1 {
+	firmware-name = "qcom/seca/adsp1.mbn",
+			"qcom/seca/adsp1_dtb.mbn";
+
+	status = "okay";
+};
+
+&remoteproc_cdsp0 {
+	firmware-name = "qcom/seca/cdsp.mbn",
+			"qcom/seca/cdsp_dtb.mbn";
+
+	status = "okay";
+};
+
+&remoteproc_cdsp1 {
+	firmware-name = "qcom/seca/cdsp1.mbn",
+			"qcom/seca/cdsp1_dtb.mbn";
+
+	status = "okay";
+};
+
 &spi16 {
 	status = "okay";
 };
