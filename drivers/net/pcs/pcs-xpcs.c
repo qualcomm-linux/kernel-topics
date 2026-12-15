@@ -402,8 +402,7 @@ static int xpcs_config_aneg_c37_usxgmii(struct dw_xpcs *xpcs)
 	       DW_VR_MII_TX_CONFIG_MASK | DW_VR_MII_PCS_MODE_MASK |
 	       DW_VR_MII_AN_INTR_EN;
 	val = FIELD_PREP(DW_VR_MII_TX_CONFIG_MASK,
-			 DW_VR_MII_TX_CONFIG_PHY_SIDE_SGMII) |
-	      DW_VR_MII_SGMII_LINK_STS;
+			 DW_VR_MII_TX_CONFIG_MAC_SIDE_SGMII);
 
 	ret = xpcs_modify(xpcs, MDIO_MMD_VEND2, DW_VR_MII_AN_CTRL,
 			  mask, val);
