@@ -10,6 +10,18 @@
 #include <dt-bindings/sound/qcom,q6afe.h>
 #include <dt-bindings/sound/qcom,q6dsp-lpass-ports.h>
 
+/ {
+	reserved-memory {
+		audio_cma_mem: audio-ml-region {
+			compatible = "shared-dma-pool";
+			alignment = <0x0 0x400000>;
+			alloc-ranges = <0x0 0x00000000 0x0 0xffffffff>;
+			reusable;
+			size = <0x0 0x1000000>;
+		};
+	};
+};
+
 &lpass_rx_macro {
 	/delete-property/ power-domains;
 	/delete-property/ power-domain-names;
@@ -97,6 +109,7 @@
 			q6apmdai: dais {
 				compatible = "qcom,q6apm-dais";
 				iommus = <&apps_smmu 0x1801 0x0>;
+				memory-region = <&audio_cma_mem>;
 			};
 
 			q6apmbedai: bedais {
