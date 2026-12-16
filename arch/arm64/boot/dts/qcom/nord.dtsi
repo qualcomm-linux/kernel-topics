@@ -696,20 +696,7 @@
 		};
 
 		pdp_ns_mem: pdp-ns-mem-region@87600000 {
-			reg = <0x0 0x87600000 0x0 0x8000>,
-			      <0x0 0x87609000 0x0 0x1f7000>;
-			no-map;
-		};
-
-		pdp0_p2a: scmi-shmem@87608000 {
-			compatible = "arm,scmi-shmem";
-			reg = <0x0 0x87608000 0x0 0x80>;
-			no-map;
-		};
-
-		pdp0_a2p: scmi-shmem@87608180 {
-			compatible = "arm,scmi-shmem";
-			reg = <0x0 0x87608180 0x0 0x80>;
+			reg = <0x0 0x87600000 0x0 0x200000>;
 			no-map;
 		};
 
@@ -7812,6 +7799,25 @@
 				    "llcc15_base",
 				    "llcc_broadcast_base",
 				    "llcc_broadcast_and_base";
+		};
+
+		sram@87608000 {
+			compatible = "mmio-sram";
+			reg = <0x0 0x87608000 0x0 0x200>;
+			ranges = <0x0 0x0 0x87608000 0x200>;
+
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			pdp0_p2a: scmi-sram-section@0 {
+				compatible = "arm,scmi-shmem";
+				reg = <0x0 0x80>;
+			};
+
+			pdp0_a2p: scmi-sram-section@180 {
+				compatible = "arm,scmi-shmem";
+				reg = <0x180 0x80>;
+			};
 		};
 	};
 
