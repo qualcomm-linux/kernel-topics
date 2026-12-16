@@ -1093,6 +1093,12 @@ properties:
 
       - items:
           - enum:
+              - qcom,sa8787p-ride
+              - qcom,sa8787p-ride-embedded
+          - const: qcom,seca
+
+      - items:
+          - enum:
               - oneplus,billie2
           - const: qcom,sm4250
 
