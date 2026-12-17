@@ -446,6 +446,7 @@ static const char * const qcom_smmu_500_tlbival_errata[] = {
 	"qcom,milos-smmu-500",
 	"qcom,nord-smmu-500",
 	"qcom,sdx75-smmu-500",
+	"qcom,seca-smmu-500",
 	"qcom,shikra-smmu-500",
 	"qcom,sm8550-smmu-500",
 	"qcom,sm8650-smmu-500",
