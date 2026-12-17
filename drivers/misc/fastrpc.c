@@ -2458,19 +2458,15 @@ static const struct file_operations fastrpc_fops = {
 	.compat_ioctl = fastrpc_device_ioctl,
 };
 
-static int fastrpc_cb_init(struct platform_device *pdev)
+static int fastrpc_cb_init(struct fastrpc_channel_ctx *cctx,
+			   struct platform_device *pdev)
 {
-	struct fastrpc_channel_ctx *cctx;
 	struct fastrpc_session_ctx *sess;
 	struct device *dev = &pdev->dev;
 	unsigned long flags;
 	u32 dma_bits;
 	u32 sid = 0;
 	int rc;
-
-	cctx = dev_get_drvdata(dev->parent);
-	if (!cctx)
-		return -EINVAL;
 
 	if (of_property_read_u32(dev->of_node, "reg", &sid))
 		dev_info(dev, "FastRPC Session ID not specified in DT\n");
@@ -2504,20 +2500,80 @@ static int fastrpc_cb_init(struct platform_device *pdev)
 static void fastrpc_cb_devices_destroy(struct rpmsg_device *rpdev)
 {
 	struct fastrpc_channel_ctx *cctx = dev_get_drvdata(&rpdev->dev);
-	struct device *rdev = &rpdev->dev;
 	unsigned long flags;
 	int i;
 
+	/*
+	 * Only retire the sessions. The CB devices stay registered, see
+	 * fastrpc_cb_device_get().
+	 */
 	spin_lock_irqsave(&cctx->lock, flags);
 	for (i = 0; i < cctx->sesscount; i++)
 		cctx->session[i].valid = false;
 	spin_unlock_irqrestore(&cctx->lock, flags);
+}
 
-	device_for_each_child_reverse(rdev, NULL, of_platform_device_destroy);
+/*
+ * Buffers are allocated from, and mapped through, the CB devices. Exported
+ * dma-bufs, and the buffers of a user that keeps its file open, can outlive
+ * the channel. If the CB devices went away with the channel, freeing such a
+ * buffer later would use a device that's gone, including its IOMMU domain.
+ *
+ * Create each CB device once, not parented to the rpmsg device, and reuse it
+ * every time the channel comes back. They are only destroyed when the module
+ * is unloaded, which can't happen while a buffer or a file is still around.
+ */
+static struct platform_device *fastrpc_cb_device_get(struct device_node *np)
+{
+	struct platform_device *pdev;
+	int err;
+
+	pdev = of_find_device_by_node(np);
+	if (pdev) {
+		/* Already configured the first time the channel came up. */
+		put_device(&pdev->dev);
+		return pdev;
+	}
+
+	pdev = of_platform_device_create(np, NULL, NULL);
+	if (!pdev)
+		return ERR_PTR(-ENODEV);
+
+	/*
+	 * No driver binds to the CB devices, so the driver core never runs
+	 * dma_configure for them. Do it here so that dma-coherent, dma-ranges
+	 * and the IOMMU link are set up before the session is used.
+	 */
+	err = of_dma_configure(&pdev->dev, np, true);
+	if (!err && of_property_present(np, "iommus") &&
+	    !device_iommu_mapped(&pdev->dev))
+		err = -ENODEV;
+	if (err) {
+		of_platform_device_destroy(&pdev->dev, NULL);
+		return ERR_PTR(err);
+	}
+
+	return pdev;
+}
+
+static void fastrpc_cb_devices_remove_all(void)
+{
+	struct platform_device *pdev;
+	struct device_node *np;
+
+	for_each_compatible_node(np, NULL, "qcom,fastrpc-compute-cb") {
+		pdev = of_find_device_by_node(np);
+		if (!pdev)
+			continue;
+
+		of_platform_device_destroy(&pdev->dev, NULL);
+		put_device(&pdev->dev);
+	}
 }
 
 static int fastrpc_cb_devices_create(struct rpmsg_device *rpdev)
 {
+	struct fastrpc_channel_ctx *cctx = dev_get_drvdata(&rpdev->dev);
 	struct device *rdev = &rpdev->dev;
 	struct platform_device *pdev;
 	struct device_node *np;
@@ -2527,26 +2583,15 @@ static int fastrpc_cb_devices_create(struct rpmsg_device *rpdev)
 		if (!of_device_is_compatible(np, "qcom,fastrpc-compute-cb"))
 			continue;
 
-		pdev = of_platform_device_create(np, NULL, rdev);
-		if (!pdev) {
-			of_node_put(np);
-			fastrpc_cb_devices_destroy(rpdev);
-			return -ENODEV;
-		}
+		pdev = fastrpc_cb_device_get(np);
+		err = PTR_ERR_OR_ZERO(pdev);
 
 		/*
-		 * No driver binds to the CB devices, so the driver core never
-		 * runs dma_configure for them. Do it here so that dma-coherent,
-		 * dma-ranges and the IOMMU link are set up before the session
-		 * is used. A CB whose IOMMU setup failed is destroyed now,
-		 * instead of being left for the next IOMMU registration to
-		 * retry (and fail on), but does not fail the whole channel:
-		 * failing the probe makes the DSP reopen the channel in a loop.
+		 * A CB whose IOMMU setup failed has been destroyed already, so
+		 * that it's retried the next time the channel comes up, but it
+		 * doesn't fail the whole channel: failing the probe makes the
+		 * DSP reopen the channel in a loop.
 		 */
-		err = of_dma_configure(&pdev->dev, np, true);
-		if (!err && of_property_present(np, "iommus") &&
-		    !device_iommu_mapped(&pdev->dev))
-			err = -ENODEV;
 		if (err) {
 			if (err == -EPROBE_DEFER) {
 				of_node_put(np);
@@ -2556,11 +2601,10 @@ static int fastrpc_cb_devices_create(struct rpmsg_device *rpdev)
 
 			dev_err(rdev, "skipping %pOF: failed to configure DMA/IOMMU: %d\n",
 				np, err);
-			of_platform_device_destroy(&pdev->dev, NULL);
 			continue;
 		}
 
-		err = fastrpc_cb_init(pdev);
+		err = fastrpc_cb_init(cctx, pdev);
 		if (err) {
 			of_node_put(np);
 			fastrpc_cb_devices_destroy(rpdev);
@@ -2976,7 +3020,7 @@ err_depopulate:
 		fastrpc_notify_users(user);
 	spin_unlock_irqrestore(&data->lock, flags);
 
-	of_platform_depopulate(rdev);
+	fastrpc_cb_devices_destroy(rpdev);
 	fastrpc_remote_heap_release(data, rpdev);
 	fastrpc_channel_ctx_put(data);
 	return err;
@@ -3095,7 +3139,18 @@ static struct rpmsg_driver fastrpc_driver = {
 	},
 };
 
-module_rpmsg_driver(fastrpc_driver);
+static int __init fastrpc_init(void)
+{
+	return register_rpmsg_driver(&fastrpc_driver);
+}
+module_init(fastrpc_init);
+
+static void __exit fastrpc_exit(void)
+{
+	unregister_rpmsg_driver(&fastrpc_driver);
+	fastrpc_cb_devices_remove_all();
+}
+module_exit(fastrpc_exit);
 
 MODULE_DESCRIPTION("Qualcomm FastRPC");
 MODULE_LICENSE("GPL v2");
