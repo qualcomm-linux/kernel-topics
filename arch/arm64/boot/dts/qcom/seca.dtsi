@@ -1963,6 +1963,8 @@
 			reg = <0x0 0x87608000 0x0 0x200>;
 			ranges = <0x0 0x0 0x87608000 0x200>;
 
+			no-memory-wc;
+
 			#address-cells = <1>;
 			#size-cells = <1>;
 
