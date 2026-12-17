@@ -1030,14 +1030,6 @@
 	remote-endpoint = <&s5kjn5_ep>;
 };
 
-&gpu {
-	status = "okay";
-};
-
-&gpu_zap_shader {
-	firmware-name = "qcom/hawi/gen81100_zap.mbn";
-};
-
 &iris {
 	status = "okay";
 };
