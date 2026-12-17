@@ -21,6 +21,7 @@
 #include <dt-bindings/power/qcom,rpmhpd.h>
 #include <dt-bindings/power/qcom-rpmpd.h>
 #include <dt-bindings/soc/qcom,rpmh-rsc.h>
+#include <dt-bindings/thermal/thermal.h>
 
 #include "hawi-ipcc.h"
 #include <dt-bindings/soc/qcom,gpr.h>
@@ -3840,7 +3841,6 @@
 					qcom,opp-acd-level = <0x802f5ffd>;
 				};
 
-				/* Only applicable for SKUs with 1500 MHz Fmax */
 				opp-1475000000 {
 					opp-hz = /bits/ 64 <1475000000>;
 					opp-level = <RPMH_REGULATOR_LEVEL_TURBO_L3_2>;
@@ -3854,7 +3854,7 @@
 					opp-level = <RPMH_REGULATOR_LEVEL_TURBO_L3_1>;
 					opp-peak-kBps = <20832031>;
 					opp-supported-hw = <0x03>;
-					qcom,opp-acd-level = <0x88285ffd>;
+					qcom,opp-acd-level = <0xa02f5ffd>;
 				};
 
 				opp-1400000000 {
@@ -3878,7 +3878,7 @@
 					opp-level = <RPMH_REGULATOR_LEVEL_TURBO_L1_1>;
 					opp-peak-kBps = <18671875>;
 					opp-supported-hw = <0x07>;
-					qcom,opp-acd-level = <0xa82a5ffd>;
+					qcom,opp-acd-level = <0x882a5ffd>;
 				};
 
 				opp-1201000000 {
@@ -3919,7 +3919,7 @@
 					opp-level = <RPMH_REGULATOR_LEVEL_NOM_L1>;
 					opp-peak-kBps = <12449218>;
 					opp-supported-hw = <0x0f>;
-					qcom,opp-acd-level = <0xa82c5ffd>;
+					qcom,opp-acd-level = <0xa82b5ffd>;
 				};
 
 				opp-843000000 {
@@ -3943,7 +3943,7 @@
 					opp-level = <RPMH_REGULATOR_LEVEL_SVS_L2>;
 					opp-peak-kBps = <12449218>;
 					opp-supported-hw = <0x0f>;
-					qcom,opp-acd-level = <0x882d5ffd>;
+					qcom,opp-acd-level = <0xa82c5ffd>;
 				};
 
 				opp-693000000 {
@@ -3951,7 +3951,7 @@
 					opp-level = <RPMH_REGULATOR_LEVEL_SVS_L1>;
 					opp-peak-kBps = <12449218>;
 					opp-supported-hw = <0x0f>;
-					qcom,opp-acd-level = <0xa82f5ffd>;
+					qcom,opp-acd-level = <0x882d5ffd>;
 				};
 
 				opp-636000000 {
@@ -3959,7 +3959,7 @@
 					opp-level = <RPMH_REGULATOR_LEVEL_SVS_L0>;
 					opp-peak-kBps = <10687500>;
 					opp-supported-hw = <0x0f>;
-					qcom,opp-acd-level = <0xe0285ffd>;
+					qcom,opp-acd-level = <0xa82f5ffd>;
 				};
 
 				opp-578000000 {
@@ -3975,7 +3975,7 @@
 					opp-level = <RPMH_REGULATOR_LEVEL_LOW_SVS_L2>;
 					opp-peak-kBps = <8171875>;
 					opp-supported-hw = <0x0f>;
-					qcom,opp-acd-level = <0xc02c5ffd>;
+					qcom,opp-acd-level = <0xe0285ffd>;
 				};
 
 				opp-500000000 {
@@ -3991,7 +3991,7 @@
 					opp-level = <RPMH_REGULATOR_LEVEL_LOW_SVS_L0>;
 					opp-peak-kBps = <8171875>;
 					opp-supported-hw = <0x0f>;
-					qcom,opp-acd-level = <0xe02d5ffd>;
+					qcom,opp-acd-level = <0xc02c5ffd>;
 				};
 
 				opp-422000000 {
@@ -4015,7 +4015,7 @@
 					opp-level = <RPMH_REGULATOR_LEVEL_LOW_SVS_D0_0>;
 					opp-peak-kBps = <6074218>;
 					opp-supported-hw = <0x0f>;
-					qcom,opp-acd-level = <0xe82a5ffd>;
+					qcom,opp-acd-level = <0xe02d5ffd>;
 				};
 
 				opp-325000000 {
@@ -4047,7 +4047,7 @@
 					opp-level = <RPMH_REGULATOR_LEVEL_LOW_SVS_D2_1>;
 					opp-peak-kBps = <2136718>;
 					opp-supported-hw = <0x0f>;
-					qcom,opp-acd-level = <0x8a2f5ffd>;
+					qcom,opp-acd-level = <0xc22c5ffd>;
 				};
 
 				opp-157000000 {
@@ -4069,8 +4069,7 @@
 		};
 
 		gxclkctl: clock-controller@3d64000 {
-			compatible = "qcom,hawi-gxclkctl",
-				     "qcom,kaanapali-gxclkctl";
+			compatible = "qcom,hawi-gxclkctl";
 			reg = <0x0 0x03d64000 0x0 0x6000>;
 
 			power-domains = <&rpmhpd RPMHPD_GFX>,
@@ -4089,25 +4088,27 @@
 				     <GIC_ESPI 369 IRQ_TYPE_LEVEL_HIGH>;
 			interrupt-names = "hfi", "gmu";
 
-			clocks = <&gpucc GPU_CC_CX_GMU_CLK>,
+			clocks = <&gpucc GPU_CC_AHB_CLK>,
+				 <&gpucc GPU_CC_CX_GMU_CLK>,
 				 <&gpucc GPU_CC_CXO_CLK>,
-				 <&gcc GCC_GPU_GEMNOC_GFX_CLK>,
-				 <&gpucc GPU_CC_AHB_CLK>,
-				 <&gpucc GPU_CC_MXG_AHB_CLK>,
-				 <&gpucc GPU_CC_HUB_CX_INT_CLK>;
-			clock-names = "gmu",
+				 <&gpucc GPU_CC_HUB_CX_INT_CLK>,
+				 <&gpucc GPU_CC_GPU_SMMU_VOTE_CLK>,
+				 <&gpucc GPU_CC_MXG_AHB_CLK>;
+			clock-names = "ahb",
+				      "gmu",
 				      "cxo",
-				      "memnoc",
-				      "ahb",
-				      "mxg_ahb",
-				      "hub";
+				      "hub",
+				      "smmu_vote",
+				      "mxg_ahb";
 
 			power-domains = <&gpucc GPU_CC_CX_GDSC>,
 					<&gxclkctl GX_CLKCTL_GX_GDSC>,
-					<&gpucc GPU_CC_MXG_GDSC>;
+					<&gpucc GPU_CC_MXG_GDSC>,
+					<&gxclkctl GX_CLKCTL_GX_MALU_GDSC>;
 			power-domain-names = "cx",
 					     "gx",
-					     "gmu_mx";
+					     "mxg",
+					     "malu";
 
 			iommus = <&adreno_smmu 5 0x0>;
 
@@ -7640,9 +7641,17 @@
 		};
 
 		gpu-0-0-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 0>;
 
 			trips {
+				gpu_0_0_alert0: gpu-0-0-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <5000>;
@@ -7655,12 +7664,27 @@
 					type = "critical";
 				};
 			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpu_0_0_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 
 		gpu-0-1-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 1>;
 
 			trips {
+				gpu_0_1_alert0: gpu-0-1-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <5000>;
@@ -7673,12 +7697,27 @@
 					type = "critical";
 				};
 			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpu_0_1_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 
 		gpu-0-2-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 2>;
 
 			trips {
+				gpu_0_2_alert0: gpu-0-2-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <5000>;
@@ -7691,12 +7730,27 @@
 					type = "critical";
 				};
 			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpu_0_2_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 
 		gpu-1-0-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 3>;
 
 			trips {
+				gpu_1_0_alert0: gpu-1-0-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <2000>;
@@ -7709,12 +7763,27 @@
 					type = "critical";
 				};
 			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpu_1_0_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 
 		gpu-1-1-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 4>;
 
 			trips {
+				gpu_1_1_alert0: gpu-1-1-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <2000>;
@@ -7727,12 +7796,27 @@
 					type = "critical";
 				};
 			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpu_1_1_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 
 		gpu-1-2-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 5>;
 
 			trips {
+				gpu_1_2_alert0: gpu-1-2-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <2000>;
@@ -7745,12 +7829,27 @@
 					type = "critical";
 				};
 			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpu_1_2_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 
 		gpu-2-0-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 6>;
 
 			trips {
+				gpu_2_0_alert0: gpu-2-0-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <2000>;
@@ -7763,12 +7862,27 @@
 					type = "critical";
 				};
 			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpu_2_0_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 
 		gpu-2-1-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 7>;
 
 			trips {
+				gpu_2_1_alert0: gpu-2-1-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <2000>;
@@ -7781,12 +7895,27 @@
 					type = "critical";
 				};
 			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpu_2_1_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 
 		gpu-2-2-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 8>;
 
 			trips {
+				gpu_2_2_alert0: gpu-2-2-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <2000>;
@@ -7799,12 +7928,27 @@
 					type = "critical";
 				};
 			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpu_2_2_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 
 		gpuss-0-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 9>;
 
 			trips {
+				gpuss_0_alert0: gpuss-0-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <2000>;
@@ -7817,12 +7961,27 @@
 					type = "critical";
 				};
 			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpuss_0_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 
 		gpuss-1-thermal {
+			polling-delay-passive = <10>;
+
 			thermal-sensors = <&tsens5 10>;
 
 			trips {
+				gpuss_1_alert0: gpuss-1-alert0 {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				trip-point0 {
 					temperature = <120000>;
 					hysteresis = <2000>;
@@ -7833,6 +7992,13 @@
 					temperature = <125000>;
 					hysteresis = <0>;
 					type = "critical";
+				};
+			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpuss_1_alert0>;
+					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
 				};
 			};
 		};

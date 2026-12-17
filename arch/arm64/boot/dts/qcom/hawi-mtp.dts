@@ -980,6 +980,14 @@
 	status = "okay";
 };
 
+&gpu {
+	status = "okay";
+};
+
+&gpu_zap_shader {
+	firmware-name = "qcom/hawi/gen81100_zap.mbn";
+};
+
 &camss_csiphy2_inep {
 	data-lanes = <1 2 3 4>;
 };
@@ -1028,14 +1036,6 @@
 	clock-lanes = <0>;
 	data-lanes = <1 2 3 4>;
 	remote-endpoint = <&s5kjn5_ep>;
-};
-
-&gpu {
-	status = "okay";
-};
-
-&gpu_zap_shader {
-	firmware-name = "qcom/hawi/gen81100_zap.mbn";
 };
 
 &iris {
