@@ -554,7 +554,7 @@ static int swrm_wait_for_rd_fifo_avail(struct qcom_swrm_ctrl *ctrl)
 	return 0;
 }
 
-static int swrm_wait_for_wr_fifo_avail(struct qcom_swrm_ctrl *ctrl)
+static bool swrm_wr_fifo_poll_avail(struct qcom_swrm_ctrl *ctrl)
 {
 	u32 fifo_outstanding_cmds, value;
 	int fifo_retry_count = SWR_OVERFLOW_RETRY_COUNT;
@@ -567,17 +567,33 @@ static int swrm_wait_for_wr_fifo_avail(struct qcom_swrm_ctrl *ctrl)
 
 		/* Check for space in write fifo before writing */
 		if (fifo_outstanding_cmds < ctrl->wr_fifo_depth)
-			return 0;
+			return true;
 
 		usleep_range(500, 510);
 	} while (fifo_retry_count--);
 
-	if (fifo_outstanding_cmds == ctrl->wr_fifo_depth) {
-		dev_err_ratelimited(ctrl->dev, "%s err write overflow\n", __func__);
-		return -EIO;
-	}
+	return false;
+}
 
-	return 0;
+static int swrm_wait_for_wr_fifo_avail(struct qcom_swrm_ctrl *ctrl)
+{
+	if (swrm_wr_fifo_poll_avail(ctrl))
+		return 0;
+
+	/*
+	 * A bus clash can leave an aborted command in
+	 * the write FIFO. Flush it after the wait expires.
+	 */
+	dev_err_ratelimited(ctrl->dev, "%s write fifo stuck, flushing\n",
+			    __func__);
+	ctrl->reg_write(ctrl, SWRM_CMD_FIFO_CMD, SWRM_CMD_FIFO_FLUSH);
+
+	if (swrm_wr_fifo_poll_avail(ctrl))
+		return 0;
+
+	dev_err_ratelimited(ctrl->dev, "%s err write overflow\n", __func__);
+
+	return -EIO;
 }
 
 static bool swrm_wait_for_wr_fifo_done(struct qcom_swrm_ctrl *ctrl)
@@ -2329,6 +2345,47 @@ static void qcom_swrm_remove(struct platform_device *pdev)
 	clk_disable_unprepare(ctrl->hclk);
 }
 
+/*
+ * Program the controller from scratch and let the peripherals
+ * re-enumerate. Used both for a clock-stop-incapable peripheral's
+ * normal resume and to recover a controller whose registers were
+ * reset while suspended.
+ */
+static void swrm_restart_link(struct qcom_swrm_ctrl *ctrl)
+{
+	reinit_completion(&ctrl->enumeration);
+	ctrl->reg_write(ctrl, SWRM_COMP_SW_RESET, 0x01);
+	usleep_range(100, 105);
+
+	/*
+	 * Reset invalidates the cached peripheral
+	 * address-page state.
+	 */
+	memset(ctrl->page1_cache, 0xff, sizeof(ctrl->page1_cache));
+	memset(ctrl->page2_cache, 0xff, sizeof(ctrl->page2_cache));
+
+	qcom_swrm_init(ctrl);
+
+	usleep_range(100, 105);
+	if (!swrm_wait_for_frame_gen_enabled(ctrl))
+		dev_err(ctrl->dev, "link failed to connect\n");
+
+	/*
+	 * Peripherals parked in clock stop keep their device number and
+	 * configuration, so only a clock-stop-incapable peripheral needs to
+	 * re-enumerate here; the bus core's attachment state is still valid
+	 * otherwise.
+	 */
+	if (!ctrl->clock_stop_not_supported)
+		return;
+
+	/* wait for hw enumeration to complete */
+	wait_for_completion_timeout(&ctrl->enumeration,
+				    msecs_to_jiffies(TIMEOUT_MS));
+	qcom_swrm_get_device_status(ctrl);
+	sdw_handle_slave_status(&ctrl->bus, ctrl->status);
+}
+
 static int __maybe_unused swrm_runtime_resume(struct device *dev)
 {
 	struct qcom_swrm_ctrl *ctrl = dev_get_drvdata(dev);
@@ -2346,21 +2403,7 @@ static int __maybe_unused swrm_runtime_resume(struct device *dev)
 	clk_prepare_enable(ctrl->hclk);
 
 	if (ctrl->clock_stop_not_supported) {
-		reinit_completion(&ctrl->enumeration);
-		ctrl->reg_write(ctrl, SWRM_COMP_SW_RESET, 0x01);
-		usleep_range(100, 105);
-
-		qcom_swrm_init(ctrl);
-
-		usleep_range(100, 105);
-		if (!swrm_wait_for_frame_gen_enabled(ctrl))
-			dev_err(ctrl->dev, "link failed to connect\n");
-
-		/* wait for hw enumeration to complete */
-		wait_for_completion_timeout(&ctrl->enumeration,
-					    msecs_to_jiffies(TIMEOUT_MS));
-		qcom_swrm_get_device_status(ctrl);
-		sdw_handle_slave_status(&ctrl->bus, ctrl->status);
+		swrm_restart_link(ctrl);
 	} else {
 		reset_control_reset(ctrl->audio_cgcr);
 
@@ -2395,8 +2438,37 @@ static int __maybe_unused swrm_runtime_resume(struct device *dev)
 				ctrl->intr_mask);
 
 		usleep_range(100, 105);
-		if (!swrm_wait_for_frame_gen_enabled(ctrl))
-			dev_err(ctrl->dev, "link failed to connect\n");
+		if (!swrm_wait_for_frame_gen_enabled(ctrl)) {
+			/*
+			 * Exiting clock stop assumes the controller still holds its
+			 * configuration. An ADSP restart can reset it, so reprogram the
+			 * controller instead of leaving the link dead.
+			 */
+			dev_err(ctrl->dev,
+				"link failed to connect, reinitialising\n");
+			swrm_restart_link(ctrl);
+			/*
+			 * Fall through to sdw_bus_exit_clk_stop() below: reinitialising the
+			 * controller does not run the peripheral-side clock-stop-exit
+			 * handshake that every attached peripheral still needs after a real
+			 * clock-stop entry.
+			 */
+		}
+
+		/*
+		 * Exiting clock stop does not reset the command FIFO. A command
+		 * left outstanding when the DSP went down keeps its slot, nothing
+		 * else drains it, and once it fills up the link is dead even
+		 * though the frame generator is running.
+		 */
+		if (!swrm_wait_for_wr_fifo_done(ctrl)) {
+			dev_err(ctrl->dev, "command fifo stuck, reinitialising\n");
+			swrm_restart_link(ctrl);
+			/*
+			 * Same reason as above: reinitialising the controller doesn't run
+			 * that handshake either.
+			 */
+		}
 
 		ret = sdw_bus_exit_clk_stop(&ctrl->bus);
 		if (ret < 0)
