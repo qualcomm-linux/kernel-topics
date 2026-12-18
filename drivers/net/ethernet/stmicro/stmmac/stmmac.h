@@ -318,6 +318,7 @@ struct stmmac_priv {
 	struct stmmac_counters mmc;
 	int hw_cap_support;
 	int synopsys_id;
+	u32 dev_id;
 	u32 msg_enable;
 	/* Our MAC Wake-on-Lan options */
 	int wolopts;
