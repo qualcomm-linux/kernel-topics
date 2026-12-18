@@ -53,6 +53,7 @@
 #include "stmmac_xdp.h"
 #include <linux/reset.h>
 #include <linux/of_mdio.h>
+#include <linux/acpi.h>
 #include "dwmac1000.h"
 #include "dwxgmac2.h"
 #include "hwif.h"
@@ -1405,6 +1406,7 @@ static int stmmac_init_phy(struct net_device *dev)
 static int stmmac_phylink_setup(struct stmmac_priv *priv)
 {
 	struct phylink_config *config;
+	struct fwnode_handle *fwnode;
 	struct phylink_pcs *pcs;
 	struct phylink *phylink;
 
@@ -1496,7 +1498,14 @@ static int stmmac_phylink_setup(struct stmmac_priv *priv)
 			config->wol_mac_support |= WAKE_MAGIC;
 	}
 
-	phylink = phylink_create(config, dev_fwnode(priv->device),
+	/* On platforms supporting acpi, when a software node is added
+	 * to describe fixed-link node, the software node becomes
+	 * secondary node to acpi fwnode.
+	 */
+	fwnode = dev_fwnode(priv->device);
+	if (is_acpi_device_node(fwnode) && is_software_node(fwnode->secondary))
+		fwnode = fwnode->secondary;
+	phylink = phylink_create(config, fwnode,
 				 priv->plat->phy_interface,
 				 &stmmac_phylink_mac_ops);
 	if (IS_ERR(phylink))
