@@ -394,6 +394,18 @@
 	status = "okay";
 };
 
+&qupv3_1 {
+	firmware-name = "qcom/eliza/qupv3fw.elf";
+
+	status = "okay";
+};
+
+&qupv3_2 {
+	firmware-name = "qcom/eliza/qupv3fw.elf";
+
+	status = "okay";
+};
+
 &tlmm {
 	gpio-reserved-ranges = <20 4>,   /* NFC SPI */
 			       <111 2>,  /* WCN UART1 */
