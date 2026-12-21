@@ -1066,7 +1066,7 @@
 };
 
 &gpu_zap_shader {
-	firmware-name = "qcom/maili/gen81100_zap.mbn";
+	firmware-name = "qcom/maili/gen81400_zap.mbn";
 };
 
 &pcie0 {
