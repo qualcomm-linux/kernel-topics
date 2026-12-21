@@ -547,7 +547,7 @@ static void iris_sys_error_handler(struct work_struct *work)
 }
 
 static int iris_probe(struct platform_device *pdev)
-{       pr_err("Mani: in func: iris_probe\n");
+{       pr_err("Mani: in func: iris_probe\n")
 	struct device *dev = &pdev->dev;
 	struct iris_core *core;
 	u64 dma_mask;
