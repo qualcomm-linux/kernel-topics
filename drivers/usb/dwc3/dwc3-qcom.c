@@ -461,8 +461,9 @@ static void dwc3_qcom_update_pipe_clk(struct dwc3_qcom *qcom)
 
 static void dwc3_qcom_defer_mux(struct dwc3_qcom *qcom)
 {
-	guard(mutex)(&qcom->pipe_clk_lock);
+	mutex_lock(&qcom->pipe_clk_lock);
 	qcom->mux_deferred = true;
+	mutex_unlock(&qcom->pipe_clk_lock);
 }
 
 static void dwc3_qcom_undefer_mux(struct dwc3_qcom *qcom)
@@ -542,8 +543,9 @@ static int dwc3_qcom_resume(struct dwc3_qcom *qcom, bool wakeup)
 	if (qcom->utmi_as_pipe_clk)
 		dwc3_qcom_select_utmi_clk(qcom, true);
 
-	scoped_guard(mutex, &qcom->pipe_clk_lock)
-		dwc3_qcom_update_pipe_clk(qcom);
+	mutex_lock(&qcom->pipe_clk_lock);
+	dwc3_qcom_update_pipe_clk(qcom);
+	mutex_unlock(&qcom->pipe_clk_lock);
 
 	/* Clear existing events from PHY related to L2 in/out */
 	for (i = 0; i < qcom->num_ports; i++) {
@@ -583,7 +585,7 @@ static int dwc3_qcom_mux_set(struct typec_mux_dev *mux,
 	bool dp = state->mode >= TYPEC_STATE_MODAL && state->alt &&
 		  state->alt->svid == USB_TYPEC_DP_SID;
 
-	guard(mutex)(&qcom->pipe_clk_lock);
+	mutex_lock(&qcom->pipe_clk_lock);
 
 	if (state->mode == TYPEC_STATE_SAFE) {
 		qcom->dp_active = false;
@@ -600,6 +602,8 @@ static int dwc3_qcom_mux_set(struct typec_mux_dev *mux,
 
 	if (!qcom->mux_deferred)
 		dwc3_qcom_update_pipe_clk(qcom);
+
+	mutex_unlock(&qcom->pipe_clk_lock);
 
 	return 0;
 }
@@ -1032,12 +1036,6 @@ static int dwc3_qcom_pm_suspend(struct device *dev)
 	if (ret)
 		goto undefer;
 
-	/*
-	 * A role switch that comes in now waits until the glue is suspended
-	 * and is then deferred, see dwc3_qcom_set_role_notifier().
-	 */
-	guard(mutex)(&qcom->role_lock);
-
 	ret = dwc3_qcom_suspend(qcom, wakeup);
 	if (ret)
 		goto undefer;
@@ -1057,8 +1055,6 @@ static int dwc3_qcom_pm_resume(struct device *dev)
 	struct dwc3_qcom *qcom = to_dwc3_qcom(dwc);
 	bool wakeup = device_may_wakeup(dev);
 	int ret;
-
-	guard(mutex)(&qcom->role_lock);
 
 	ret = dwc3_qcom_resume(qcom, wakeup);
 	if (ret)
