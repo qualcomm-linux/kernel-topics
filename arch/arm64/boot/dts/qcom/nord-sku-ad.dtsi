@@ -35,11 +35,19 @@
 	status = "disabled";
 };
 
+&remoteproc_adsp2 {
+	status = "disabled";
+};
+
 &remoteproc_cdsp2 {
 	status = "disabled";
 };
 
 &remoteproc_cdsp3 {
+	status = "disabled";
+};
+
+&smp2p_adsp2 {
 	status = "disabled";
 };
 
