@@ -391,6 +391,38 @@ int stmmac_hwif_init(struct stmmac_priv *priv)
 	mac->est = mac->est ? : entry->est;
 	mac->vlan = mac->vlan ? : entry->vlan;
 
+	if (priv->plat->dwmac4_addrs && priv->plat->dwxgmac_addrs) {
+		dev_err(priv->device,
+			"GMAC4 and XGMAC address maps cannot both be set\n");
+		return -EINVAL;
+	}
+
+	if (core_type == DWMAC_CORE_XGMAC) {
+		const struct dwxgmac_addrs *addrs = priv->plat->dwxgmac_addrs;
+
+		mac->dwxgmac_addrs.dma_even_chan_base =
+			XGMAC_DMA_CHAN_BASE_ADDR;
+		mac->dwxgmac_addrs.dma_odd_chan_base =
+			XGMAC_DMA_CHAN_BASE_ADDR;
+		mac->dwxgmac_addrs.dma_chan_offset = XGMAC_DMA_CHAN_OFFSET;
+		mac->dwxgmac_addrs.mtl_chan_base = XGMAC_MTL_CHAN_BASE_ADDR;
+		mac->dwxgmac_addrs.mtl_chan_offset = XGMAC_MTL_CHAN_OFFSET;
+		if (addrs) {
+			struct dwxgmac_addrs *layout = &mac->dwxgmac_addrs;
+
+			layout->dma_even_chan_base = addrs->dma_even_chan_base ?:
+				layout->dma_even_chan_base;
+			layout->dma_odd_chan_base = addrs->dma_odd_chan_base ?:
+				layout->dma_even_chan_base;
+			layout->dma_chan_offset = addrs->dma_chan_offset ?:
+				layout->dma_chan_offset;
+			layout->mtl_chan_base = addrs->mtl_chan_base ?:
+				layout->mtl_chan_base;
+			layout->mtl_chan_offset = addrs->mtl_chan_offset ?:
+				layout->mtl_chan_offset;
+		}
+	}
+
 	priv->hw = mac;
 	priv->fpe_cfg.reg = entry->regs.fpe_reg;
 	priv->ptpaddr = priv->ioaddr + entry->regs.ptp_off;
