@@ -12,6 +12,9 @@
 /* Vendor regs access */
 #define DW_VENDOR			BIT(15)
 
+/* SR_XS_PCS_CTRL2 */
+#define DW_PCS_TYPE_SEL			GENMASK(3, 0)
+
 /* VR_XS_PCS */
 #define DW_USXGMII_RST			BIT(10)
 #define DW_USXGMII_EN			BIT(9)
@@ -23,6 +26,9 @@
 #define DW_RXFIFO_ERR			GENMASK(6, 5)
 #define DW_PSEQ_ST			GENMASK(4, 2)
 #define DW_PSEQ_ST_GOOD			FIELD_PREP(GENMASK(4, 2), 0x4)
+#define DW_VR_XS_PCS_KR_CTRL		0x0007
+#define DW_USXG_MODE_SEL		GENMASK(12, 10)
+#define DW_USXG_MODE_10G_SXGMII		0
 
 /* SR_MII */
 #define DW_USXGMII_FULL			BIT(8)
@@ -61,6 +67,7 @@
 
 #define DW_VR_MII_AN_CTRL		0x8001
 #define DW_VR_MII_AN_CTRL_8BIT			BIT(8)
+#define DW_VR_MII_SGMII_LINK_STS		BIT(4)
 #define DW_VR_MII_TX_CONFIG_MASK		BIT(3)
 #define DW_VR_MII_TX_CONFIG_PHY_SIDE_SGMII	0x1
 #define DW_VR_MII_TX_CONFIG_MAC_SIDE_SGMII	0x0
@@ -77,6 +84,14 @@
 #define DW_VR_MII_C37_ANSGM_SP_100		0x1
 #define DW_VR_MII_C37_ANSGM_SP_1000		0x2
 #define DW_VR_MII_C37_ANSGM_SP_LNKSTS		BIT(4)
+#define DW_VR_MII_USXG_SPEED			GENMASK(12, 10)
+#define DW_VR_MII_USXG_SPEED_10			0
+#define DW_VR_MII_USXG_SPEED_100		1
+#define DW_VR_MII_USXG_SPEED_1000		2
+#define DW_VR_MII_USXG_SPEED_10000		3
+#define DW_VR_MII_USXG_SPEED_2500		4
+#define DW_VR_MII_USXG_SPEED_5000		5
+#define DW_VR_MII_USXG_LINK			BIT(14)
 
 #define DW_VR_MII_EEE_MCTRL0		0x8006
 #define DW_VR_MII_EEE_LTX_EN			BIT(0)  /* LPI Tx Enable */
@@ -93,6 +108,9 @@
 #define DW_VR_MII_DIG_CTRL2		0x80e1
 #define DW_VR_MII_DIG_CTRL2_TX_POL_INV		BIT(4)
 #define DW_VR_MII_DIG_CTRL2_RX_POL_INV		BIT(0)
+
+/* Platform flags */
+#define DW_XPCS_USXGMII_C37_AN		BIT(0)
 
 struct dw_xpcs_platform_data {
 	struct dw_xpcs_info info;
