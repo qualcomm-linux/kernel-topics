@@ -189,6 +189,11 @@ struct dwmac4_addrs {
 };
 
 struct dwxgmac_addrs {
+	u32 dma_even_chan_base;
+	u32 dma_odd_chan_base;
+	u32 dma_chan_offset;
+	u32 mtl_chan_base;
+	u32 mtl_chan_offset;
 	u32 timestamp_base;
 };
 
