@@ -1092,6 +1092,11 @@ static int qcom_ethqos_probe(struct platform_device *pdev)
 		plat_dat->flags |= STMMAC_FLAG_TSO_EN;
 	if (of_device_is_compatible(np, "qcom,qcs404-ethqos"))
 		plat_dat->flags |= STMMAC_FLAG_RX_CLK_RUNS_IN_LPI;
+	/* The Nord XPCS receive link can get stuck once the PHY starts
+	 * forwarding LPI over USXGMII, so don't let EEE be negotiated.
+	 */
+	if (of_device_is_compatible(np, "qcom,nord-ethqos"))
+		plat_dat->flags |= STMMAC_FLAG_EEE_DISABLE;
 	if (data->dma_addr_width)
 		plat_dat->host_dma_width = data->dma_addr_width;
 
