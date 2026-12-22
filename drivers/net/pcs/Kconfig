@@ -33,6 +33,17 @@ config PCS_XPCS_ROCKCHIP
 
 	  If you have a Rockchip SoC with this interface, say Y or M here.
 
+config PCS_XPCS_QCOM
+	tristate "Qualcomm XPCS controller support"
+	depends on OF && (ARCH_QCOM || COMPILE_TEST)
+	select PM_GENERIC_DOMAINS if PM
+	help
+	  Support for the memory-mapped DesignWare XPCS on Qualcomm Nord.
+	  This driver provides a register access bus for the XPCS core and
+	  manages the clocks needed for USXGMII link operation.
+
+	  If you have a Qualcomm SoC with this interface, say Y or M here.
+
 endif # PCS_XPCS
 
 config PCS_LYNX
