@@ -1202,6 +1202,7 @@ static int geni_i2c_probe(struct platform_device *pdev)
 	int ret;
 	struct device *dev = &pdev->dev;
 
+	dev_err(dev, "%s: start\n", __func__);
 	gi2c = devm_kzalloc_obj(dev, *gi2c);
 	if (!gi2c)
 		return -ENOMEM;
