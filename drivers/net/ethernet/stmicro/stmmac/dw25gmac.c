@@ -2,6 +2,7 @@
 /*
  * Copyright (c) 2024-2026 Broadcom Corporation
  */
+#include <linux/iopoll.h>
 #include "stmmac.h"
 #include "dwxgmac2.h"
 #include "dw25gmac.h"
@@ -57,6 +58,15 @@ static int wr_dma_ch_ind(void __iomem *ioaddr, u8 mode, u32 channel, u32 val)
 	return ret;
 }
 
+static u32 dw25gmac_tc(const struct stmmac_dma_cfg *dma_cfg,
+		       const u8 *map, u32 chan)
+{
+	if (map && chan < dma_cfg->dma_map_size)
+		return map[chan];
+
+	return chan < 8 ? chan : chan - 7;
+}
+
 void dw25gmac_dma_init(void __iomem *ioaddr,
 		       struct stmmac_dma_cfg *dma_cfg)
 {
@@ -65,6 +75,10 @@ void dw25gmac_dma_init(void __iomem *ioaddr,
 	u32 value;
 	int ret;
 	u32 i;
+
+	if (readl_poll_timeout(ioaddr + XGMAC_DMA_MODE, value,
+			       value & XXVGMAC_HMIC, 10, 200000))
+		pr_warn("dw25gmac: timeout waiting for HMIC\n");
 
 	value = readl(ioaddr + XGMAC_DMA_SYSBUS_MODE);
 	value &= ~(XGMAC_AAL | XGMAC_EAME);
@@ -103,6 +117,58 @@ void dw25gmac_dma_init(void __iomem *ioaddr,
 	}
 }
 
+static void
+dw25gmac_dma_map_tx_chan(struct stmmac_priv *priv, void __iomem *ioaddr,
+			 u32 chan)
+{
+	const struct dwxgmac_addrs *addrs = &priv->hw->dwxgmac_addrs;
+	const struct stmmac_dma_cfg *dma_cfg = priv->plat->dma_cfg;
+	u32 pdma_tc, vdma_tc;
+	u32 value;
+
+	pdma_tc = dw25gmac_tc(dma_cfg, dma_cfg->pdma_tc_map, chan);
+	vdma_tc = dw25gmac_tc(dma_cfg, dma_cfg->vdma_tc_map, chan);
+
+	if (rd_dma_ch_ind(ioaddr, MODE_TXEXTCFG, chan, &value))
+		return;
+	value = u32_replace_bits(value, pdma_tc, XXVGMAC_TP2TCMP);
+	value = u32_replace_bits(value, 15, XXVGMAC_ORRQ);
+	if (wr_dma_ch_ind(ioaddr, MODE_TXEXTCFG, chan, value))
+		return;
+
+	value = readl(ioaddr + XGMAC_DMA_CH_TX_CONTROL(addrs, chan));
+	value = u32_replace_bits(value, vdma_tc, XXVGMAC_TVDMA2TCMP);
+	writel(value, ioaddr + XGMAC_DMA_CH_TX_CONTROL(addrs, chan));
+}
+
+static void
+dw25gmac_dma_map_rx_chan(struct stmmac_priv *priv, void __iomem *ioaddr,
+			 u32 chan, bool enable_pdma)
+{
+	const struct dwxgmac_addrs *addrs = &priv->hw->dwxgmac_addrs;
+	const struct stmmac_dma_cfg *dma_cfg = priv->plat->dma_cfg;
+	u32 pdma_tc, vdma_tc;
+	u32 value;
+
+	pdma_tc = dw25gmac_tc(dma_cfg, dma_cfg->pdma_tc_map, chan);
+	vdma_tc = dw25gmac_tc(dma_cfg, dma_cfg->vdma_tc_map, chan);
+
+	if (rd_dma_ch_ind(ioaddr, MODE_RXEXTCFG, chan, &value))
+		return;
+	value = u32_replace_bits(value, pdma_tc, XXVGMAC_RP2TCMP);
+	value = u32_replace_bits(value, 15, XXVGMAC_OWRQ);
+	if (enable_pdma)
+		value |= XXVGMAC_RXPEN;
+	else
+		value &= ~XXVGMAC_RXPEN;
+	if (wr_dma_ch_ind(ioaddr, MODE_RXEXTCFG, chan, value))
+		return;
+
+	value = readl(ioaddr + XGMAC_DMA_CH_RX_CONTROL(addrs, chan));
+	value = u32_replace_bits(value, vdma_tc, XXVGMAC_RVDMA2TCMP);
+	writel(value, ioaddr + XGMAC_DMA_CH_RX_CONTROL(addrs, chan));
+}
+
 void dw25gmac_dma_init_tx_chan(struct stmmac_priv *priv,
 			       void __iomem *ioaddr,
 			       struct stmmac_dma_cfg *dma_cfg,
@@ -111,7 +177,6 @@ void dw25gmac_dma_init_tx_chan(struct stmmac_priv *priv,
 	const struct dwxgmac_addrs *addrs = &priv->hw->dwxgmac_addrs;
 	u32 value;
 	int ret;
-	u32 tc;
 
 	/* Descriptor cache size and prefetch threshold size */
 	ret = rd_dma_ch_ind(ioaddr, MODE_TXDESCCTRL, chan, &value);
@@ -126,24 +191,7 @@ void dw25gmac_dma_init_tx_chan(struct stmmac_priv *priv,
 	if (ret)
 		return;
 
-	/* Use one-to-one mapping between VDMA, TC, and PDMA. */
-	tc = chan;
-
-	/* 1-to-1 PDMA to TC mapping */
-	ret = rd_dma_ch_ind(ioaddr, MODE_TXEXTCFG, chan, &value);
-	if (ret)
-		return;
-	value &= ~XXVGMAC_TP2TCMP;
-	value |= FIELD_PREP(XXVGMAC_TP2TCMP, tc);
-	ret = wr_dma_ch_ind(ioaddr, MODE_TXEXTCFG, chan, value);
-	if (ret)
-		return;
-
-	/* 1-to-1 VDMA to TC mapping */
-	value = readl(ioaddr + XGMAC_DMA_CH_TX_CONTROL(addrs, chan));
-	value &= ~XXVGMAC_TVDMA2TCMP;
-	value |= FIELD_PREP(XXVGMAC_TVDMA2TCMP, tc);
-	writel(value, ioaddr + XGMAC_DMA_CH_TX_CONTROL(addrs, chan));
+	dw25gmac_dma_map_tx_chan(priv, ioaddr, chan);
 
 	writel(upper_32_bits(dma_addr),
 	       ioaddr + XGMAC_DMA_CH_TxDESC_HADDR(addrs, chan));
@@ -159,7 +207,6 @@ void dw25gmac_dma_init_rx_chan(struct stmmac_priv *priv,
 	const struct dwxgmac_addrs *addrs = &priv->hw->dwxgmac_addrs;
 	u32 value;
 	int ret;
-	u32 tc;
 
 	/* Descriptor cache size and prefetch threshold size */
 	ret = rd_dma_ch_ind(ioaddr, MODE_RXDESCCTRL, chan, &value);
@@ -174,27 +221,61 @@ void dw25gmac_dma_init_rx_chan(struct stmmac_priv *priv,
 	if (ret)
 		return;
 
-	/* Use one-to-one mapping between VDMA, TC, and PDMA. */
-	tc = chan;
-
-	/* 1-to-1 PDMA to TC mapping */
-	ret = rd_dma_ch_ind(ioaddr, MODE_RXEXTCFG, chan, &value);
-	if (ret)
-		return;
-	value &= ~XXVGMAC_RP2TCMP;
-	value |= FIELD_PREP(XXVGMAC_RP2TCMP, tc);
-	ret = wr_dma_ch_ind(ioaddr, MODE_RXEXTCFG, chan, value);
-	if (ret)
-		return;
-
-	/* 1-to-1 VDMA to TC mapping */
-	value = readl(ioaddr + XGMAC_DMA_CH_RX_CONTROL(addrs, chan));
-	value &= ~XXVGMAC_RVDMA2TCMP;
-	value |= FIELD_PREP(XXVGMAC_RVDMA2TCMP, tc);
-	writel(value, ioaddr + XGMAC_DMA_CH_RX_CONTROL(addrs, chan));
+	dw25gmac_dma_map_rx_chan(priv, ioaddr, chan, true);
 
 	writel(upper_32_bits(dma_addr),
 	       ioaddr + XGMAC_DMA_CH_RxDESC_HADDR(addrs, chan));
 	writel(lower_32_bits(dma_addr),
 	       ioaddr + XGMAC_DMA_CH_RxDESC_LADDR(addrs, chan));
+}
+
+void dw25gmac_dma_map_tx_offline_chan(struct stmmac_priv *priv,
+				      void __iomem *ioaddr, u32 chan)
+{
+	const struct dwxgmac_addrs *addrs = &priv->hw->dwxgmac_addrs;
+	u32 value;
+
+	if (rd_dma_ch_ind(ioaddr, MODE_TXDESCCTRL, chan, &value))
+		return;
+	value &= ~(XXVGMAC_TXDCSZ | XXVGMAC_TDPS);
+	if (wr_dma_ch_ind(ioaddr, MODE_TXDESCCTRL, chan, value))
+		return;
+
+	dw25gmac_dma_map_tx_chan(priv, ioaddr, chan);
+
+	value = readl(ioaddr + XGMAC_DMA_CH_TX_CONTROL(addrs, chan));
+	value &= ~XGMAC_TXST;
+	writel(value, ioaddr + XGMAC_DMA_CH_TX_CONTROL(addrs, chan));
+}
+
+void dw25gmac_dma_map_rx_offline_chan(struct stmmac_priv *priv,
+				      void __iomem *ioaddr, u32 chan)
+{
+	const struct dwxgmac_addrs *addrs = &priv->hw->dwxgmac_addrs;
+	u32 value;
+
+	if (rd_dma_ch_ind(ioaddr, MODE_RXDESCCTRL, chan, &value))
+		return;
+	value &= ~(XXVGMAC_RXDCSZ | XXVGMAC_RDPS);
+	if (wr_dma_ch_ind(ioaddr, MODE_RXDESCCTRL, chan, value))
+		return;
+
+	dw25gmac_dma_map_rx_chan(priv, ioaddr, chan, false);
+
+	value = readl(ioaddr + XGMAC_DMA_CH_RX_CONTROL(addrs, chan));
+	value &= ~XGMAC_RXST;
+	writel(value, ioaddr + XGMAC_DMA_CH_RX_CONTROL(addrs, chan));
+}
+
+void dw25gmac_desc_cache_compute(void __iomem *ioaddr)
+{
+	u32 value;
+
+	value = readl(ioaddr + XGMAC_DMA_MODE);
+	value |= XXVGMAC_DSCB;
+	writel(value, ioaddr + XGMAC_DMA_MODE);
+
+	if (readl_poll_timeout(ioaddr + XGMAC_DMA_MODE, value,
+			       !(value & XXVGMAC_DSCB), 10, 200))
+		pr_warn("dw25gmac: timeout waiting for DSCB completion\n");
 }
