@@ -17,7 +17,7 @@
 #include "iris_vidc.h"
 
 static int iris_init_icc(struct iris_core *core)
-{
+{       pr_err("checking the depend on the upstream: in func: iris_probe\n");
 	const struct icc_info *icc_tbl;
 	u32 i = 0;
 
