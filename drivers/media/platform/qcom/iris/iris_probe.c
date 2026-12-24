@@ -392,7 +392,7 @@ exit:
 }
 
 static int __maybe_unused iris_pm_resume(struct device *dev)
-{
+{       pr_err("checking the dependence on the upstream: in func: iris_probe\n");
 	struct iris_core *core;
 	int ret = 0;
 
