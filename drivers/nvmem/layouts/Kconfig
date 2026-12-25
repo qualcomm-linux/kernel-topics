@@ -37,6 +37,17 @@ config NVMEM_LAYOUT_U_BOOT_ENV
 
 	  If unsure, say N.
 
+config NVMEM_LAYOUT_QCOM_EUI48_ADDR
+	tristate "Qualcomm EUI-48 address layout"
+	depends on OF
+	help
+	  Reads 6-byte EUI-48 addresses (Ethernet MAC, Wi-Fi MAC, Bluetooth
+	  BD) from Qualcomm QFPROM. Supports cells with non-contiguous byte
+	  layouts via a mandatory qcom,byte-mask property that selects and
+	  compacts physical bytes into the 6-byte output address.
+
+	  Say Y if your Qualcomm SoC stores EUI-48 addresses in QFPROM.
+
 endmenu
 
 endif
