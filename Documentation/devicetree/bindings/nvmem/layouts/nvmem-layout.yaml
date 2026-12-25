@@ -22,6 +22,7 @@ oneOf:
   - $ref: kontron,sl28-vpd.yaml
   - $ref: onie,tlv-layout.yaml
   - $ref: u-boot,env.yaml
+  - $ref: qcom,eui-48-addr.yaml
 
 properties:
   compatible: true
