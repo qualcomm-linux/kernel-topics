@@ -3,8 +3,6 @@
 #ifndef __USB_TYPEC_MUX__
 #define __USB_TYPEC_MUX__
 
-#include <linux/lockdep.h>
-#include <linux/mutex.h>
 #include <linux/usb/typec_mux.h>
 
 struct typec_switch_dev {
@@ -15,9 +13,6 @@ struct typec_switch_dev {
 struct typec_mux_dev {
 	struct device dev;
 	typec_mux_set_fn_t set;
-	struct mutex lock;
-	struct lock_class_key lock_key;
-	bool altmode_active;
 };
 
 #define to_typec_switch_dev(_dev_) container_of(_dev_, struct typec_switch_dev, dev)
