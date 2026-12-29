@@ -22,3 +22,7 @@
 &cci1 {
 	status = "disabled";
 };
+
+&jpeg_enc {
+	status = "disabled";
+};
