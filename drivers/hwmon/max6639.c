@@ -706,7 +706,7 @@ static int max6639_probe(struct i2c_client *client)
 	struct device *hwmon_dev;
 	int err;
 
-	data = devm_kzalloc(dev, sizeof(struct max6639_data), GFP_KERNEL);
+	data = devm_kzalloc_obj(dev, struct max6639_data);
 	if (!data)
 		return -ENOMEM;
 
@@ -778,7 +778,7 @@ static int max6639_resume(struct device *dev)
 }
 
 static const struct i2c_device_id max6639_id[] = {
-	{"max6639"},
+	{ .name = "max6639" },
 	{ }
 };
 
