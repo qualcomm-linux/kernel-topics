@@ -221,6 +221,7 @@ static void qcom_xpcs_exit_pm(void *data)
 {
 	struct qcom_xpcs *xpcs = data;
 
+	pm_runtime_put_noidle(xpcs->dev);
 	pm_runtime_disable(xpcs->dev);
 	if (!pm_runtime_status_suspended(xpcs->dev))
 		clk_disable_unprepare(xpcs->csr_clk);
@@ -311,7 +312,11 @@ static int qcom_xpcs_probe(struct platform_device *pdev)
 		return ret;
 	}
 
-	pm_runtime_idle(dev);
+	/*
+	 * WORKAROUND: gating the CSR clock at runtime resets Nord RRD at
+	 * boot. Hold a runtime PM reference so the clock stays enabled.
+	 */
+	pm_runtime_get_noresume(dev);
 	return 0;
 
 err_clk:
