@@ -462,8 +462,11 @@ properties:
       - items:
           - enum:
               - qcom,iq10-rrd
+              - qcom,iq10-sku-ad-rrd
               - qcom,sa8797p-ride
               - qcom,sa8797p-ride-embedded
+              - qcom,sa8797p-sku-ad-ride
+              - qcom,sa8797p-sku-ad-ride-embedded
           - const: qcom,nord
 
       - description: Qualcomm Technologies, Inc. Robotics RB1
