@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ */
+
+#include "nord-rrd.dts"
+#include "nord-sku-ad.dtsi"
+
+/ {
+	model = "Qualcomm Technologies, Inc. IQ10 SKU-AD RRD";
+	compatible = "qcom,iq10-sku-ad-rrd", "qcom,nord";
+};

@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ */
+
+#include "nord-ride-embedded.dts"
+#include "nord-sku-ad.dtsi"
+
+/ {
+	model = "Qualcomm Technologies, Inc. SA8797P SKU-AD Ride";
+	compatible = "qcom,sa8797p-sku-ad-ride-embedded", "qcom,nord";
+};
