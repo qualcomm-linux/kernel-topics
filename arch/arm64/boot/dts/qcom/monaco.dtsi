@@ -7843,14 +7843,14 @@
 						dma-coherent;
 					};
 
-					compute-cb@b {
+					compute-cb@11 {
 						compatible = "qcom,fastrpc-compute-cb";
 						reg = <0xb>;
 						iommus = <&apps_smmu 0x19cb 0x0400>;
 						dma-coherent;
 					};
 
-					compute-cb@c {
+					compute-cb@12 {
 						compatible = "qcom,fastrpc-compute-cb";
 						reg = <0xc>;
 						iommus = <&apps_smmu 0x19cc 0x000>;
