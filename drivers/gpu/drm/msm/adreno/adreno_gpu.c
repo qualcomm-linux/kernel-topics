@@ -26,11 +26,10 @@ static u64 address_space_size = 0;
 MODULE_PARM_DESC(address_space_size, "Override for size of processes private GPU address space");
 module_param(address_space_size, ullong, 0600);
 
-static bool zap_available = true;
-
 static int zap_shader_load_mdt(struct msm_gpu *gpu, const char *fwname,
 		u32 pasid)
 {
+	struct adreno_gpu *adreno_gpu = to_adreno_gpu(gpu);
 	struct device *dev = &gpu->pdev->dev;
 	const struct firmware *fw;
 	const char *signed_fwname = NULL;
@@ -42,13 +41,13 @@ static int zap_shader_load_mdt(struct msm_gpu *gpu, const char *fwname,
 	int ret;
 
 	if (!IS_ENABLED(CONFIG_ARCH_QCOM)) {
-		zap_available = false;
+		adreno_gpu->zap_available = false;
 		return -EINVAL;
 	}
 
 	np = of_get_available_child_by_name(dev->of_node, "zap-shader");
 	if (!np) {
-		zap_available = false;
+		adreno_gpu->zap_available = false;
 		return -ENODEV;
 	}
 
@@ -60,7 +59,7 @@ static int zap_shader_load_mdt(struct msm_gpu *gpu, const char *fwname,
 
 	ret = of_reserved_mem_region_to_resource(np, 0, &r);
 	if (ret) {
-		zap_available = false;
+		adreno_gpu->zap_available = false;
 		return ret;
 	}
 	mem_phys = r.start;
@@ -160,7 +159,7 @@ static int zap_shader_load_mdt(struct msm_gpu *gpu, const char *fwname,
 	 * doesn't need/support the zap shader so quietly fail
 	 */
 	if (ret == -EOPNOTSUPP)
-		zap_available = false;
+		adreno_gpu->zap_available = false;
 	else if (ret)
 		DRM_DEV_ERROR(dev, "Unable to authorize the image\n");
 
@@ -173,13 +172,19 @@ out:
 	return ret;
 }
 
-int adreno_zap_shader_load(struct msm_gpu *gpu, u32 pasid)
+int adreno_zap_shader_load(struct msm_gpu *gpu)
 {
 	struct adreno_gpu *adreno_gpu = to_adreno_gpu(gpu);
+	u32 pasid;
 
 	/* Short cut if we determine the zap shader isn't available/needed */
-	if (!zap_available)
+	if (!adreno_gpu->zap_available)
 		return -ENODEV;
+
+	if (adreno_gpu->info->quirks & ADRENO_QUIRK_SECONDARY_GPU)
+		pasid = GPU_PAS_ID_SECONDARY;
+	else
+		pasid = GPU_PAS_ID;
 
 	return zap_shader_load_mdt(gpu, adreno_gpu->info->zapfw, pasid);
 }
@@ -1240,6 +1245,7 @@ int adreno_gpu_init(struct drm_device *drm, struct platform_device *pdev,
 	adreno_gpu->funcs = funcs;
 	adreno_gpu->info = config->info;
 	adreno_gpu->chip_id = config->chip_id;
+	adreno_gpu->zap_available = true;
 	adreno_gpu->gmem = config->info->gmem;
 
 	gpu->allow_relocs = config->info->family < ADRENO_6XX_GEN1;

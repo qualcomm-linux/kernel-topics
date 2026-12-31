@@ -16,8 +16,6 @@
 extern bool hang_debug;
 static void a5xx_dump(struct msm_gpu *gpu);
 
-#define GPU_PAS_ID 13
-
 static void update_shadow_rptr(struct msm_gpu *gpu, struct msm_ringbuffer *ring)
 {
 	struct adreno_gpu *adreno_gpu = to_adreno_gpu(gpu);
@@ -673,7 +671,7 @@ static int a5xx_zap_shader_init(struct msm_gpu *gpu)
 	if (loaded)
 		return a5xx_zap_shader_resume(gpu);
 
-	ret = adreno_zap_shader_load(gpu, GPU_PAS_ID);
+	ret = adreno_zap_shader_load(gpu);
 
 	loaded = !ret;
 	return ret;

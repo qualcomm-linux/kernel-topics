@@ -64,6 +64,7 @@ enum adreno_family {
 #define ADRENO_QUIRK_4GB_VA			BIT(6)
 #define ADRENO_QUIRK_IFPC			BIT(7)
 #define ADRENO_QUIRK_SOFTFUSE			BIT(8)
+#define ADRENO_QUIRK_SECONDARY_GPU		BIT(9)
 
 /* Helper for formating the chip_id in the way that userspace tools like
  * crashdec expect.
@@ -267,6 +268,9 @@ struct adreno_gpu {
 	bool gmu_is_wrapper;
 
 	bool has_ray_tracing;
+
+	/* Cleared if the zap shader is absent or not needed on this GPU */
+	bool zap_available;
 
 	/* GPU aperture, if the driver may need to program it */
 	void __iomem *aperture;
@@ -585,6 +589,11 @@ static inline int adreno_is_a753(struct adreno_gpu *gpu)
 	return gpu->info->chip_ids[0] == 0x43051701;
 }
 
+static inline int adreno_is_a735(struct adreno_gpu *gpu)
+{
+	return gpu->info->chip_ids[0] == 0x43030e01;
+}
+
 static inline int adreno_is_x185(struct adreno_gpu *gpu)
 {
 	return gpu->info->chip_ids[0] == 0x43050c01;
@@ -728,11 +737,15 @@ void adreno_check_and_reenable_stall(struct adreno_gpu *gpu);
 
 int adreno_read_speedbin(struct device *dev, u32 *speedbin);
 
+/* PAS IDs of the zap shader of the primary and the secondary GPU */
+#define GPU_PAS_ID		13
+#define GPU_PAS_ID_SECONDARY	62
+
 /*
  * For a5xx and a6xx targets load the zap shader that is used to pull the GPU
  * out of secure mode
  */
-int adreno_zap_shader_load(struct msm_gpu *gpu, u32 pasid);
+int adreno_zap_shader_load(struct msm_gpu *gpu);
 
 /* ringbuffer helpers (the parts that are adreno specific) */
 

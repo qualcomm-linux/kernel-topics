@@ -1051,7 +1051,9 @@ static int a6xx_gmu_fw_start(struct a6xx_gmu *gmu, unsigned int state)
 	for (int i = 0; (gbif_cx && gbif_cx[i].offset); i++)
 		gpu_write(gpu, gbif_cx[i].offset, gbif_cx[i].value);
 
-	if (adreno_is_a8xx(adreno_gpu) || adreno_is_a753(adreno_gpu)) {
+	if (adreno_is_a735(adreno_gpu) ||
+	    adreno_is_a753(adreno_gpu) ||
+	    adreno_is_a8xx(adreno_gpu)) {
 		gpu_write(gpu, REG_A6XX_GBIF_CX_CONFIG, 0x20023000);
 		gmu_write(gmu, REG_A6XX_GMU_MRC_GBIF_QOS_CTRL, 0x33);
 	} else if (adreno_is_a722(adreno_gpu))
@@ -1840,7 +1842,7 @@ static int a6xx_gmu_rpmh_arc_votes_init(struct device *dev, u32 *votes,
 #define GMU_BX_MASK	GENMASK(25, 20)
 
 static int a6xx_gmu_rpmh_dep_votes_init(struct device *dev, u32 *votes,
-		unsigned long *freqs, int freqs_count)
+		unsigned long *freqs, int freqs_count, const char *gx_id)
 {
 	const u16 *mx, *gx = NULL, *gbx;
 	size_t count, gx_count = 0, gbx_count = 0;
@@ -1853,14 +1855,14 @@ static int a6xx_gmu_rpmh_dep_votes_init(struct device *dev, u32 *votes,
 	 * Targets with a third memory rail (BX), in addition to GX and MX,
 	 * expect a per-corner BX vote packed into the dependency vote. Detect
 	 * such targets by the presence of the "gbx.lvl" RPMh resource. The BX
-	 * corner is matched against the Gx rail level, so the "gfx.lvl" corners
-	 * are needed as well.
+	 * corner is matched against the Gx rail level, so the Gx corners are
+	 * needed as well.
 	 */
 	gbx = a6xx_gmu_rpmh_read_arc("gbx.lvl", &gbx_count);
 	if (IS_ERR(gbx)) {
 		gbx = NULL;
 	} else {
-		gx = a6xx_gmu_rpmh_read_arc("gfx.lvl", &gx_count);
+		gx = a6xx_gmu_rpmh_read_arc(gx_id, &gx_count);
 		if (IS_ERR(gx))
 			return PTR_ERR(gx);
 	}
@@ -1916,6 +1918,7 @@ static int a6xx_gmu_rpmh_votes_init(struct a6xx_gmu *gmu)
 	const struct a6xx_info *info = adreno_gpu->info->a6xx;
 	struct msm_gpu *gpu = &adreno_gpu->base;
 	size_t gmxc_lvl_count;
+	const char *gx_id;
 	const char *sec_id;
 	const u16 *gmxc;
 	int ret;
@@ -1927,12 +1930,16 @@ static int a6xx_gmu_rpmh_votes_init(struct a6xx_gmu *gmu)
 	/* If GMxC has levels, prefer it as the secondary rail for GX votes */
 	sec_id = IS_ERR_OR_NULL(gmxc) ? "mx.lvl" : "gmxc.lvl";
 
+	gx_id = (adreno_gpu->info->quirks & ADRENO_QUIRK_SECONDARY_GPU) ?
+		"gfx1.lvl" : "gfx.lvl";
+
 	/* Build the GX votes */
 	ret = a6xx_gmu_rpmh_arc_votes_init(&gpu->pdev->dev, gmu->gx_arc_votes,
-		gmu->gpu_freqs, gmu->nr_gpu_freqs, "gfx.lvl", sec_id);
+		gmu->gpu_freqs, gmu->nr_gpu_freqs,
+		gx_id, sec_id);
 
 	ret |= a6xx_gmu_rpmh_dep_votes_init(&gpu->pdev->dev, gmu->dep_arc_votes,
-		gmu->gpu_freqs, gmu->nr_gpu_freqs);
+		gmu->gpu_freqs, gmu->nr_gpu_freqs, gx_id);
 
 	/* Build the CX votes */
 	ret |= a6xx_gmu_rpmh_arc_votes_init(gmu->dev, gmu->cx_arc_votes,
