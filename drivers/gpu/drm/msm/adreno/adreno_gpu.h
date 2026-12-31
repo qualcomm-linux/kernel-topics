@@ -268,6 +268,9 @@ struct adreno_gpu {
 
 	bool has_ray_tracing;
 
+	/* Cleared if the zap shader is absent or not needed on this GPU */
+	bool zap_available;
+
 	/* GPU aperture, if the driver may need to program it */
 	void __iomem *aperture;
 
