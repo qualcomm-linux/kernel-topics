@@ -272,6 +272,8 @@ struct adreno_gpu {
 
 	/* GPU aperture, if the driver may need to program it */
 	void __iomem *aperture;
+	/* Cleared if the zap shader is absent or not needed on this GPU */
+	bool zap_available;
 
 	u64 uche_trap_base;
 };
