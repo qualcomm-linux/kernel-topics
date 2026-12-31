@@ -305,7 +305,9 @@ allOf:
       properties:
         compatible:
           contains:
-            const: qcom,adreno-gmu-753.1
+            enum:
+              - qcom,adreno-gmu-735.1
+              - qcom,adreno-gmu-753.1
     then:
       properties:
         reg:
@@ -334,6 +336,7 @@ allOf:
             - const: axi
             - const: memnoc
             - const: hub
+
   - if:
       properties:
         compatible:
