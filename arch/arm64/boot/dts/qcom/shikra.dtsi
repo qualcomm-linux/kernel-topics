@@ -1323,7 +1323,7 @@
 				 <0>,
 				 <0>,
 				 <0>,
-				 <0>,
+				 <&pcie_phy>,
 				 <0>;
 			power-domains = <&rpmpd RPMPD_VDDCX>;
 			#clock-cells = <1>;
@@ -1567,7 +1567,7 @@
 
 		pcie: pcie@45e8000 {
 			device_type = "pci";
-			compatible = "qcom,shikra-pcie";
+			compatible = "qcom,shikra-pcie", "qcom,pcie-sm8550";
 			reg = <0x0 0x045e8000 0x0 0x3000>,
 			      <0x0 0x60000000 0x0 0xf1d>,
 			      <0x0 0x60000f20 0x0 0xa8>,
@@ -1629,10 +1629,9 @@
 				      "bus_master",
 				      "bus_slave",
 				      "slave_q2a",
-				      "ddrss_memnoc_pcie",
-				      "tile",
+				      "ddrss_sf_tbu",
+				      "noc_aggr",
 				      "qmip_pcie_ahb";
-
 			assigned-clocks = <&gcc GCC_PCIE_AUX_CLK>;
 			assigned-clock-rates = <19200000>;
 
@@ -1644,14 +1643,15 @@
 			interconnect-names = "pcie-mem",
 					     "cpu-pcie";
 
-			iommu-map = <0x0 &apps_smmu 0x800 0x1>,
-				    <0x100 &apps_smmu 0x801 0x1>;
+			iommu-map = <0x0 &apps_smmu 0x800 0x0 0x1>,
+				    <0x100 &apps_smmu 0x801 0x0 0x1>;
 
 			resets = <&gcc GCC_PCIE_BCR>;
 			reset-names = "pci";
 
 			power-domains = <&gcc GCC_PCIE_GDSC>;
 
+			/* Controller supports Gen3, but PHY is limited to Gen2 */
 			max-link-speed = <2>;
 
 			operating-points-v2 = <&pcie_opp_table>;
@@ -1694,7 +1694,7 @@
 			compatible = "qcom,shikra-qmp-gen2x1-pcie-phy";
 			reg = <0x0 0x045ee000 0x0 0x1000>;
 
-			clocks = <&gcc GCC_PCIE_AUX_CLK>,
+			clocks = <&gcc GCC_PCIE_SLEEP_CLK>,
 				 <&gcc GCC_PCIE_CFG_AHB_CLK>,
 				 <&gcc GCC_PCIE_CLKREF_EN>,
 				 <&gcc GCC_PCIE_RCHNG_PHY_CLK>,
