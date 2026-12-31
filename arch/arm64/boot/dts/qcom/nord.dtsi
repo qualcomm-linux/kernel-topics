@@ -3126,6 +3126,49 @@
 			#mbox-cells = <2>;
 		};
 
+		gpu_1: gpu@9800000 {
+			compatible = "qcom,adreno-43030e01", "qcom,adreno";
+			reg = <0x0 0x09800000 0x0 0x40000>,
+			      <0x0 0x0989e000 0x0 0x2000>,
+			      <0x0 0x09861000 0x0 0x800>;
+			reg-names = "kgsl_3d0_reg_memory",
+				    "cx_mem",
+				    "cx_dbgc";
+
+			interrupts = <GIC_SPI 690 IRQ_TYPE_LEVEL_HIGH>;
+
+			iommus = <&adreno_smmu_1 0 0x0>,
+				 <&adreno_smmu_1 1 0x0>;
+
+			qcom,gmu = <&gmu_1>;
+			#cooling-cells = <2>;
+
+			status = "disabled";
+
+			gpu_1_zap_shader: zap-shader {
+				memory-region = <&gpu_microcode_2_mem>;
+			};
+		};
+
+		gmu_1: gmu@986a000 {
+			compatible = "qcom,adreno-gmu-735.1", "qcom,adreno-gmu";
+			reg = <0x0 0x0986a000 0x0 0x35000>,
+			      <0x0 0x09850000 0x0 0x10000>,
+			      <0x0 0x0b370000 0x0 0x10000>;
+			reg-names = "gmu",
+				    "rscc",
+				    "gmu_pdc";
+
+			interrupts = <GIC_SPI 707 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 697 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "hfi",
+					  "gmu";
+
+			iommus = <&adreno_smmu_1 5 0x0>;
+
+			status = "disabled";
+		};
+
 		adreno_smmu_1: iommu@98a0000 {
 			compatible = "qcom,nord-smmu-500",
 				     "qcom,adreno-smmu",
