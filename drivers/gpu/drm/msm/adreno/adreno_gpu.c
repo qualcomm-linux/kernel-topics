@@ -172,13 +172,19 @@ out:
 	return ret;
 }
 
-int adreno_zap_shader_load(struct msm_gpu *gpu, u32 pasid)
+int adreno_zap_shader_load(struct msm_gpu *gpu)
 {
 	struct adreno_gpu *adreno_gpu = to_adreno_gpu(gpu);
+	u32 pasid;
 
 	/* Short cut if we determine the zap shader isn't available/needed */
 	if (!adreno_gpu->zap_available)
 		return -ENODEV;
+
+	if (adreno_gpu->info->quirks & ADRENO_QUIRK_SECONDARY_GPU)
+		pasid = GPU_PAS_ID_SECONDARY;
+	else
+		pasid = GPU_PAS_ID;
 
 	return zap_shader_load_mdt(gpu, adreno_gpu->info->zapfw, pasid);
 }
